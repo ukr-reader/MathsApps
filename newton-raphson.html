@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Newton–Raphson Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f5f0;
+    --card: #ffffff;
+    --ink: #1a1a1a;
+    --ink-soft: #6b6460;
+    --rule: #e0dbd4;
+    --curve: #b0a898;
+    --axis: #c8c2ba;
+    --root-green: #3a9e6e;
+    --root-blue: #3a72b0;
+    --root-red: #c0443a;
+    --root-black: #1a1a1a;
+    --tangent: #e8a030;
+    --vertical: #9b8fcc;
+    --shadow: 0 2px 16px rgba(0,0,0,0.07);
+  }
+
+  body {
+    font-family: 'Lora', Georgia, serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 3rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  header h1 {
+    font-size: 1.9rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  header p {
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 1rem;
+    margin-top: 0.35rem;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 1.75rem 2rem;
+    width: 100%;
+    max-width: 1050px;
+    border: 1px solid var(--rule);
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    border-radius: 8px;
+    background: #faf9f6;
+    border: 1px solid var(--rule);
+  }
+
+  .slider-row {
+    margin-top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .slider-label span {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+  }
+
+  .slider-label .x0-val {
+    font-size: 1rem;
+    color: var(--ink);
+    font-weight: 500;
+    transition: color 0.3s;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--axis);
+    outline: none;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 3px solid white;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+    cursor: pointer;
+    transition: background 0.3s, transform 0.15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
+
+  .convergence-badge {
+    margin-top: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    min-height: 1.6rem;
+  }
+
+  .badge-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+
+  .legend {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .legend-line {
+    width: 18px; height: 3px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .formula {
+    margin-top: 1.5rem;
+    padding: 0.9rem 1.1rem;
+    background: #f7f5f0;
+    border-radius: 8px;
+    border: 1px solid var(--rule);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    line-height: 1.7;
+  }
+
+  .formula strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Newton–Raphson Explorer</h1>
+  <p>Drag the slider to choose a starting value and watch the iteration unfold</p>
+</header>
+
+<div class="card">
+  <canvas id="graph" width="960" height="400"></canvas>
+
+  <div class="slider-row">
+    <div class="slider-label">
+      <span>initial value x₀</span>
+      <span class="x0-val" id="x0Display">2.100</span>
+    </div>
+    <input type="range" id="slider" min="-0.25" max="2.25" step="0.001" value="2.1">
+  </div>
+
+  <div class="convergence-badge">
+    <div class="badge-dot" id="badgeDot"></div>
+    <span id="badgeText">—</span>
+  </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById('graph');
+const ctx = canvas.getContext('2d');
+const slider = document.getElementById('slider');
+const x0Display = document.getElementById('x0Display');
+const badgeDot = document.getElementById('badgeDot');
+const badgeText = document.getElementById('badgeText');
+
+// --- maths ---
+const f  = x => x * (x - 1) * (x - 2);
+const df = x => 3*x*x - 6*x + 2;
+
+// --- coordinate mapping ---
+const W = 960, H = 400;
+const xMin = -0.25, xMax = 2.25;
+const yMin = -0.6, yMax = 0.6;
+
+function toCanvasX(x) { return (x - xMin) / (xMax - xMin) * W; }
+function toCanvasY(y) { return H - (y - yMin) / (yMax - yMin) * H; }
+function fromCanvasX(cx) { return cx / W * (xMax - xMin) + xMin; }
+
+// --- Newton–Raphson iteration ---
+function iterate(x0, maxSteps = 3) {
+  const steps = [x0];
+  let x = x0;
+  for (let i = 0; i < maxSteps; i++) {
+    const fx = f(x), dfx = df(x);
+    if (Math.abs(dfx) < 1e-10) return { steps, failed: true };
+    x = x - fx / dfx;
+    steps.push(x);
+  }
+  return { steps, failed: false };
+}
+
+function convergesToRoot(x) {
+  const { steps, failed } = iterate(x, 60);
+  if (failed) return 'black';
+  const last = steps[steps.length - 1];
+  if (Math.abs(last) < 0.01) return 'green';
+  if (Math.abs(last - 1) < 0.01) return 'blue';
+  if (Math.abs(last - 2) < 0.01) return 'red';
+  return 'black';
+}
+
+const colors = {
+  green: getComputedStyle(document.documentElement).getPropertyValue('--root-green').trim() || '#3a9e6e',
+  blue:  getComputedStyle(document.documentElement).getPropertyValue('--root-blue').trim()  || '#3a72b0',
+  red:   getComputedStyle(document.documentElement).getPropertyValue('--root-red').trim()   || '#c0443a',
+  black: '#1a1a1a'
+};
+
+// precompute basin of attraction strip
+const stripPixels = new Uint8ClampedArray(W * 4);
+// track which pixels have been revealed by dragging
+const revealedPixels = new Set();
+
+function precomputeStrip() {
+  for (let px = 0; px < W; px++) {
+    const x = fromCanvasX(px + 0.5);
+    const root = convergesToRoot(x);
+    let r,g,b;
+    if (root === 'green')      { r=58;  g=158; b=110; }
+    else if (root === 'blue')  { r=58;  g=114; b=176; }
+    else if (root === 'red')   { r=192; g=68;  b=58; }
+    else                       { r=26;  g=26;  b=26; }
+    stripPixels[px*4]   = r;
+    stripPixels[px*4+1] = g;
+    stripPixels[px*4+2] = b;
+    stripPixels[px*4+3] = 255;
+  }
+}
+precomputeStrip();
+
+// reveal a band of pixels around the current x0 position
+function revealAround(x0) {
+  const cx = Math.round(toCanvasX(x0));
+  const radius = 3; // px brush width
+  for (let px = Math.max(0, cx - radius); px <= Math.min(W-1, cx + radius); px++) {
+    revealedPixels.add(px);
+  }
+}
+
+// --- drawing ---
+function draw(x0) {
+  revealAround(x0);
+  ctx.clearRect(0, 0, W, H);
+
+  // light background
+  ctx.fillStyle = '#faf9f6';
+  ctx.fillRect(0, 0, W, H);
+
+  // subtle grid
+  ctx.strokeStyle = '#ede9e3';
+  ctx.lineWidth = 1;
+  for (let gx = Math.ceil(xMin); gx <= Math.floor(xMax); gx++) {
+    ctx.beginPath();
+    ctx.moveTo(toCanvasX(gx), 0);
+    ctx.lineTo(toCanvasX(gx), H);
+    ctx.stroke();
+  }
+  for (let gy = -2; gy <= 2; gy += 0.5) {
+    if (gy < yMin || gy > yMax) continue;
+    ctx.beginPath();
+    ctx.moveTo(0, toCanvasY(gy));
+    ctx.lineTo(W, toCanvasY(gy));
+    ctx.stroke();
+  }
+
+  // axes
+  ctx.strokeStyle = '#c8c2ba';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, toCanvasY(0)); ctx.lineTo(W, toCanvasY(0)); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(toCanvasX(0), 0); ctx.lineTo(toCanvasX(0), H); ctx.stroke();
+
+  // axis labels (integer x only)
+  ctx.fillStyle = '#b0a898';
+  ctx.font = '500 12px "DM Mono", monospace';
+  ctx.textAlign = 'center';
+  for (let ix = -1; ix <= 3; ix++) {
+    if (ix === 0) continue;
+    ctx.fillText(ix, toCanvasX(ix), toCanvasY(0) + 16);
+  }
+  ctx.fillText('0', toCanvasX(0) - 10, toCanvasY(0) + 16);
+
+  // basin-of-attraction strip — only revealed pixels
+  const stripH = 6;
+  const ay = toCanvasY(0);
+  for (const px of revealedPixels) {
+    ctx.fillStyle = `rgba(${stripPixels[px*4]},${stripPixels[px*4+1]},${stripPixels[px*4+2]},0.55)`;
+    ctx.fillRect(px, ay - stripH/2, 1, stripH);
+  }
+
+  // curve
+  ctx.beginPath();
+  ctx.strokeStyle = '#b0a898';
+  ctx.lineWidth = 2.5;
+  let first = true;
+  for (let px = 0; px <= W; px++) {
+    const x = fromCanvasX(px);
+    const y = f(x);
+    if (y < yMin - 0.5 || y > yMax + 0.5) { first = true; continue; }
+    if (first) { ctx.moveTo(toCanvasX(x), toCanvasY(y)); first = false; }
+    else ctx.lineTo(toCanvasX(x), toCanvasY(y));
+  }
+  ctx.stroke();
+
+  // Newton–Raphson steps
+  const { steps, failed } = iterate(x0, 3);
+  const nSteps = Math.min(steps.length - 1, 3);
+
+  for (let i = 0; i < nSteps; i++) {
+    const xi = steps[i];
+    const yi = f(xi);
+    const dfi = df(xi);
+
+    const alpha = 1 - i * 0.22;
+
+    // vertical line: x-axis → curve
+    ctx.beginPath();
+    ctx.strokeStyle = `rgba(155,143,204,${alpha})`;
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([4, 3]);
+    ctx.moveTo(toCanvasX(xi), toCanvasY(0));
+    ctx.lineTo(toCanvasX(xi), toCanvasY(yi));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // tangent line: from (xi, yi) to (xNext, 0), clipped to graph x-range
+    if (Math.abs(dfi) < 1e-10) break;
+    const xNext = steps[i + 1]; // this is where tangent meets x-axis
+
+    // clip xNext to visible range for drawing endpoint
+    const xEnd = Math.max(xMin, Math.min(xMax, xNext));
+    const yEnd = yi + dfi * (xEnd - xi); // y at clipped endpoint
+
+    ctx.beginPath();
+    ctx.strokeStyle = `rgba(232,160,48,${alpha})`;
+    ctx.lineWidth = 1.8;
+    ctx.moveTo(toCanvasX(xi), toCanvasY(yi));
+    ctx.lineTo(toCanvasX(xEnd), toCanvasY(yEnd));
+    ctx.stroke();
+
+    // dot at (xi, f(xi))
+    ctx.beginPath();
+    ctx.fillStyle = `rgba(232,160,48,${alpha})`;
+    ctx.arc(toCanvasX(xi), toCanvasY(yi), 4, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // roots
+  const roots = [
+    { x: 0, color: colors.green },
+    { x: 1, color: colors.blue  },
+    { x: 2, color: colors.red   },
+  ];
+  roots.forEach(({ x, color }) => {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(toCanvasX(x), toCanvasY(0), 7, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+
+  // x0 marker on axis
+  const rootColor = convergesToRoot(x0);
+  const markerColor = colors[rootColor] || '#1a1a1a';
+  const displayColor = '#b0a898'; // always grey for the moving dot
+  ctx.beginPath();
+  ctx.fillStyle = displayColor;
+  ctx.arc(toCanvasX(x0), toCanvasY(0), 5, 0, Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // update badge
+  badgeDot.style.background = markerColor;
+  if (rootColor === 'black') {
+    badgeText.textContent = 'iteration failed — stationary point (f ′(x₀) = 0)';
+  } else {
+    const rootNames = { green: 'x = 0', blue: 'x = 1', red: 'x = 2' };
+    badgeText.textContent = `converges to root  ${rootNames[rootColor]}`;
+  }
+
+  updateThumbColor('#b0a898');
+  x0Display.style.color = '#b0a898';
+}
+
+function updateThumbColor(color) {
+  // inject a dynamic style for the thumb
+  let styleEl = document.getElementById('dynamic-thumb');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'dynamic-thumb';
+    document.head.appendChild(styleEl);
+  }
+  styleEl.textContent = `
+    input[type=range]::-webkit-slider-thumb { background: ${color} !important; }
+    input[type=range]::-moz-range-thumb { background: ${color} !important; }
+  `;
+}
+
+slider.addEventListener('input', () => {
+  const x0 = parseFloat(slider.value);
+  x0Display.textContent = x0.toFixed(3);
+  draw(x0);
+});
+
+// initial draw
+draw(2.1);
+x0Display.textContent = (2.1).toFixed(3);
+</script>
+</body>
+</html>

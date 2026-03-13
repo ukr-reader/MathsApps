@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1D Collision Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Nunito+One:wght@400;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4ff;
+    --panel: #ffffff;
+    --accent1: #ff6b6b;
+    --accent2: #4ecdc4;
+    --accent1-dark: #e05555;
+    --accent2-dark: #38b2aa;
+    --text: #2d3561;
+    --muted: #8892b0;
+    --border: #dde3f5;
+    --shadow: 0 4px 24px rgba(45,53,97,0.10);
+    --radius: 18px;
+    --go: #ffe066;
+    --go-dark: #f5c800;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 40px;
+  }
+
+  h1 {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    font-size: 2.2rem;
+    color: var(--text);
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-size: 0.95rem;
+    color: var(--muted);
+    margin-bottom: 24px;
+    font-weight: 600;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 860px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* CANVAS CARD */
+  .canvas-card {
+    background: var(--panel);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px 18px 12px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    border-radius: 12px;
+    background: #f7f9ff;
+    border: 2px solid var(--border);
+  }
+
+  /* CONTROLS */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .sphere-panel {
+    background: var(--panel);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+    border-top: 5px solid var(--accent1);
+    transition: border-color 0.2s;
+  }
+
+  .sphere-panel.b { border-top-color: var(--accent2); }
+
+  .sphere-panel h2 {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    font-size: 1.25rem;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent1);
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot.b { background: var(--accent2); }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 13px;
+  }
+
+  .field label {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .field input[type="number"] {
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 1rem;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+    background: #f7f9ff;
+  }
+
+  .field input[type="number"]:focus { border-color: var(--accent1); }
+  .sphere-panel.b .field input[type="number"]:focus { border-color: var(--accent2); }
+
+  /* DIRECTION TOGGLE */
+  .dir-toggle {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .dir-btn {
+    flex: 1;
+    padding: 8px 0;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: #f7f9ff;
+    font-size: 1.1rem;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .dir-btn.active {
+    background: var(--accent1);
+    border-color: var(--accent1);
+    color: #fff;
+  }
+  .sphere-panel.b .dir-btn.active {
+    background: var(--accent2);
+    border-color: var(--accent2);
+  }
+
+  /* BOTTOM ROW */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .cor-panel {
+    background: var(--panel);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+    border-top: 5px solid #b48eff;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cor-panel h2 {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .cor-panel h2 .dot { background: #b48eff; }
+
+  .cor-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, #b48eff var(--pct, 100%), var(--border) var(--pct, 100%));
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #b48eff;
+    border: 3px solid #fff;
+    box-shadow: 0 2px 8px rgba(180,142,255,0.4);
+    cursor: pointer;
+  }
+
+  .cor-value {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    font-size: 1.4rem;
+    color: #b48eff;
+    min-width: 36px;
+    text-align: center;
+  }
+
+  .cor-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.4px;
+  }
+
+  /* GO BUTTON */
+  .go-btn {
+    background: var(--go);
+    color: var(--text);
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    font-size: 1.6rem;
+    padding: 0 38px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 var(--go-dark), var(--shadow);
+    transition: transform 0.1s, box-shadow 0.1s;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .go-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 0 var(--go-dark), var(--shadow); }
+  .go-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--go-dark); }
+  .go-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* RESULTS */
+  .results-panel {
+    background: var(--panel);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px 22px;
+    display: none;
+    gap: 16px;
+    border-top: 5px solid #ffe066;
+  }
+
+  .results-panel.visible {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .results-panel h3 {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    width: 100%;
+    margin-bottom: 2px;
+    color: var(--text);
+  }
+
+  .result-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .result-item .label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 0.8px;
+  }
+
+  .result-item .val {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    font-size: 1.35rem;
+  }
+
+  .result-item .val.a { color: var(--accent1); }
+  .result-item .val.b { color: var(--accent2); }
+  .result-item .val.neutral { color: var(--text); }
+
+  .divider { width: 1px; height: 40px; background: var(--border); }
+
+  /* Responsive */
+  @media (max-width: 580px) {
+    .controls { grid-template-columns: 1fr; }
+    .bottom-row { grid-template-columns: 1fr; }
+    .go-btn { padding: 16px; justify-content: center; }
+  }
+
+  .reset-btn {
+    position: absolute;
+    top: 26px;
+    left: 26px;
+    background: #fff;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    font-size: 0.78rem;
+    color: var(--muted);
+    padding: 4px 10px;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .reset-btn:hover {
+    border-color: var(--accent1);
+    color: var(--accent1);
+    background: #fff5f5;
+  }
+</style>
+</head>
+<body>
+
+<h1>💥 Collision Lab</h1>
+<p class="subtitle">1D Elastic &amp; Inelastic Sphere Collisions</p>
+
+<div class="app">
+
+  <div class="canvas-card">
+    <button class="reset-btn" onclick="resetSim()">↺ Reset</button>
+    <canvas id="c" height="220"></canvas>
+  </div>
+
+  <div class="controls">
+    <!-- SPHERE A -->
+    <div class="sphere-panel a">
+      <h2><span class="dot"></span> Sphere A</h2>
+      <div class="field">
+        <label>Mass (kg)</label>
+        <input type="number" id="mA" value="2" min="0.1" step="0.1">
+      </div>
+      <div class="field">
+        <label>Speed (m/s)</label>
+        <input type="number" id="sA" value="4" min="0" step="0.5">
+      </div>
+      <div class="field">
+        <label>Direction</label>
+        <div class="dir-toggle">
+          <button class="dir-btn" id="dA_left" onclick="setDir('A','left')">← Left</button>
+          <button class="dir-btn active" id="dA_right" onclick="setDir('A','right')">→ Right</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SPHERE B -->
+    <div class="sphere-panel b">
+      <h2><span class="dot b"></span> Sphere B</h2>
+      <div class="field">
+        <label>Mass (kg)</label>
+        <input type="number" id="mB" value="3" min="0.1" step="0.1">
+      </div>
+      <div class="field">
+        <label>Speed (m/s)</label>
+        <input type="number" id="sB" value="1" min="0" step="0.5">
+      </div>
+      <div class="field">
+        <label>Direction</label>
+        <div class="dir-toggle">
+          <button class="dir-btn active" id="dB_left" onclick="setDir('B','left')">← Left</button>
+          <button class="dir-btn" id="dB_right" onclick="setDir('B','right')">→ Right</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-row">
+    <div class="cor-panel">
+      <h2><span class="dot" style="background:#b48eff"></span> Coefficient of Restitution (e)</h2>
+      <div class="cor-slider-row">
+        <input type="range" id="corSlider" min="0" max="1" step="0.01" value="1" oninput="updateCOR()">
+        <span class="cor-value" id="corVal">1.00</span>
+      </div>
+      <div class="cor-labels"><span>0 — Perfectly Inelastic</span><span>1 — Perfectly Elastic</span></div>
+    </div>
+    <button class="go-btn" id="goBtn" onclick="startSim()">▶ GO!</button>
+  </div>
+
+  <div class="results-panel" id="resultsPanel">
+    <h3>📊 Collision Results</h3>
+  </div>
+
+</div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────
+const dirs = { A: 'right', B: 'left' };
+
+function setDir(sphere, dir) {
+  dirs[sphere] = dir;
+  document.getElementById(`d${sphere}_right`).classList.toggle('active', dir === 'right');
+  document.getElementById(`d${sphere}_left`).classList.toggle('active', dir === 'left');
+  resetSim();
+}
+
+function updateCOR() {
+  const v = parseFloat(document.getElementById('corSlider').value);
+  document.getElementById('corVal').textContent = v.toFixed(2);
+  const pct = v * 100;
+  document.getElementById('corSlider').style.setProperty('--pct', pct + '%');
+}
+updateCOR();
+
+// ─── Physics ──────────────────────────────────────────────────
+function calcCollision(mA, uA, mB, uB, e) {
+  // Conservation of momentum: mA*uA + mB*uB = mA*vA + mB*vB
+  // COR: e = (vB - vA) / (uA - uB)
+  const vA = (mA * uA + mB * uB - mB * e * (uA - uB)) / (mA + mB);
+  const vB = (mA * uA + mB * uB + mA * e * (uA - uB)) / (mA + mB);
+  return { vA, vB };
+}
+
+// ─── Canvas & Animation ───────────────────────────────────────
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+const COLORS = {
+  A: { fill: '#ff6b6b', stroke: '#e05555', arrow: '#c0392b' },
+  B: { fill: '#4ecdc4', stroke: '#38b2aa', arrow: '#1a7a76' },
+};
+
+let animState = null;
+let raf = null;
+
+function getRadius(_mass) {
+  return 32; // fixed size regardless of mass
+}
+
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = (rect.width - 36) * dpr;
+  canvas.height = 220 * dpr;
+  canvas.style.width = (rect.width - 36) + 'px';
+  canvas.style.height = '220px';
+  ctx.scale(dpr, dpr);
+  if (!animState) drawIdle();
+  else drawFrame();
+}
+
+function drawArrow(x, y, vx, color, label, radius) {
+  if (Math.abs(vx) < 0.001) return;
+  const W = canvas.width / (window.devicePixelRatio || 1);
+  const maxArrow = W * 0.18;
+  const maxV = 20;
+  const len = Math.max(28, (Math.abs(vx) / maxV) * maxArrow);
+  const dir = vx > 0 ? 1 : -1;
+
+  // Draw above the sphere
+  const arrowY = y - radius - 10;
+  const startX = x - dir * (len / 2);
+  const endX   = x + dir * (len / 2);
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+
+  // shaft
+  ctx.beginPath();
+  ctx.moveTo(startX, arrowY);
+  ctx.lineTo(endX - dir * 10, arrowY);
+  ctx.stroke();
+
+  // arrowhead
+  ctx.beginPath();
+  ctx.moveTo(endX, arrowY);
+  ctx.lineTo(endX - dir * 12, arrowY - 7);
+  ctx.lineTo(endX - dir * 12, arrowY + 7);
+  ctx.closePath();
+  ctx.fill();
+
+  // label above the arrow — render as e.g. "u" + subscript "A" + " = 4.0"
+  // label format is always "uA = 3.0" or "vB = 1.2"
+  const varChar  = label[0];           // 'u' or 'v'
+  const subChar  = label[1];           // 'A' or 'B'
+  const rest     = label.slice(2);     // ' = 3.0'
+
+  const mainSize = 15;
+  const subSize  = 11;
+  ctx.textBaseline = 'alphabetic';
+
+  // Measure pieces
+  ctx.font = `bold ${mainSize}px Quicksand, sans-serif`;
+  const varW  = ctx.measureText(varChar).width;
+  ctx.font = `bold ${subSize}px Quicksand, sans-serif`;
+  const subW  = ctx.measureText(subChar).width;
+  ctx.font = `bold ${mainSize}px Quicksand, sans-serif`;
+  const restW = ctx.measureText(rest).width;
+
+  const totalW = varW + subW + restW;
+  let cx2 = x - totalW / 2;
+  const baseY = arrowY - 12;
+
+  // Draw main letter
+  ctx.font = `bold ${mainSize}px Quicksand, sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillText(varChar, cx2, baseY);
+  cx2 += varW;
+
+  // Draw subscript (smaller, lower)
+  ctx.font = `bold ${subSize}px Quicksand, sans-serif`;
+  ctx.fillText(subChar, cx2, baseY + 4);
+  cx2 += subW;
+
+  // Draw rest (" = 4.0")
+  ctx.font = `bold ${mainSize}px Quicksand, sans-serif`;
+  ctx.fillText(rest, cx2, baseY);
+
+  ctx.restore();
+}
+
+function drawSphere(x, y, radius, color, label) {
+  // shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.15)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 4;
+
+  const grad = ctx.createRadialGradient(x - radius * 0.3, y - radius * 0.3, radius * 0.1, x, y, radius);
+  grad.addColorStop(0, lighten(color.fill, 40));
+  grad.addColorStop(1, color.fill);
+
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = color.stroke;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // label
+  ctx.save();
+  ctx.font = `700 ${Math.max(13, radius * 0.6)}px Quicksand, sans-serif`;
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y);
+  ctx.restore();
+}
+
+function lighten(hex, amt) {
+  let r = parseInt(hex.slice(1, 3), 16);
+  let g = parseInt(hex.slice(3, 5), 16);
+  let b = parseInt(hex.slice(5, 7), 16);
+  r = Math.min(255, r + amt); g = Math.min(255, g + amt); b = Math.min(255, b + amt);
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawTrack(W, H) {
+  const cy = H / 2;
+  ctx.save();
+  ctx.strokeStyle = '#dde3f5';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 8]);
+  ctx.beginPath();
+  ctx.moveTo(20, cy);
+  ctx.lineTo(W - 20, cy);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function drawIdle() {
+  const W = canvas.width / (window.devicePixelRatio || 1);
+  const H = canvas.height / (window.devicePixelRatio || 1);
+  ctx.clearRect(0, 0, W, H);
+  drawTrack(W, H);
+
+  const mA = parseFloat(document.getElementById('mA').value) || 2;
+  const mB = parseFloat(document.getElementById('mB').value) || 3;
+  const sA = parseFloat(document.getElementById('sA').value) || 0;
+  const sB = parseFloat(document.getElementById('sB').value) || 0;
+  const rA = getRadius(mA), rB = getRadius(mB);
+
+  const cy = H / 2;
+  const xA = W * 0.35;
+  const xB = W * 0.65;
+
+  const vA = sA * (dirs.A === 'right' ? 1 : -1);
+  const vB = sB * (dirs.B === 'right' ? 1 : -1);
+
+  drawSphere(xA, cy, rA, COLORS.A, 'A');
+  drawSphere(xB, cy, rB, COLORS.B, 'B');
+  drawArrow(xA, cy, vA, COLORS.A.arrow, `uA = ${Math.abs(vA).toFixed(1)}`, rA);
+  drawArrow(xB, cy, vB, COLORS.B.arrow, `uB = ${Math.abs(vB).toFixed(1)}`, rB);
+}
+
+
+function showNoCollision() {
+  const panel = document.getElementById('resultsPanel');
+  panel.className = 'results-panel visible';
+  panel.innerHTML = `
+    <h3>🚫 No Collision!</h3>
+    <p style="color:var(--muted);font-size:0.95rem;font-weight:600;">The spheres are moving apart and never meet.</p>
+  `;
+}
+
+function showResults(mA, uA, mB, uB, vA, vB, offScreen = false) {
+  const panel = document.getElementById('resultsPanel');
+  const p0 = mA * uA + mB * uB;
+  const p1 = mA * vA + mB * vB;
+  const ke0 = 0.5 * mA * uA * uA + 0.5 * mB * uB * uB;
+  const ke1 = 0.5 * mA * vA * vA + 0.5 * mB * vB * vB;
+
+  panel.className = 'results-panel visible';
+  panel.innerHTML = `
+    <h3>📊 ${offScreen ? 'Off-screen Collision' : 'Collision Results'}</h3>
+    ${offScreen ? '<p style="color:var(--muted);font-size:0.85rem;font-weight:600;width:100%;margin-bottom:4px;">⚠️ The collision occurs beyond the visible area, but the calculated results are still valid.</p>' : ''}
+    <div class="result-item">
+      <span class="label">v<sub>A</sub> after</span>
+      <span class="val a">${(+vA.toPrecision(3))} m/s</span>
+    </div>
+    <div class="divider"></div>
+    <div class="result-item">
+      <span class="label">v<sub>B</sub> after</span>
+      <span class="val b">${(+vB.toPrecision(3))} m/s</span>
+    </div>
+    <div class="divider"></div>
+    <div class="result-item">
+      <span class="label">Momentum before</span>
+      <span class="val neutral">${(+p0.toPrecision(3))} kg·m/s</span>
+    </div>
+    <div class="result-item">
+      <span class="label">Momentum after</span>
+      <span class="val neutral">${(+p1.toPrecision(3))} kg·m/s</span>
+    </div>
+    <div class="divider"></div>
+    <div class="result-item">
+      <span class="label">KE before</span>
+      <span class="val neutral">${(+ke0.toPrecision(3))} J</span>
+    </div>
+    <div class="result-item">
+      <span class="label">KE after</span>
+      <span class="val neutral">${(+ke1.toPrecision(3))} J</span>
+    </div>
+    <div class="result-item">
+      <span class="label">KE lost</span>
+      <span class="val neutral">${(+((Math.abs(ke0-ke1) < 1e-9 ? 0 : ke0-ke1).toPrecision(3)))} J</span>
+    </div>
+  `;
+}
+
+// ─── Main animation ───────────────────────────────────────────
+function startSim() {
+  if (raf) cancelAnimationFrame(raf);
+
+  const mA = parseFloat(document.getElementById('mA').value) || 2;
+  const mB = parseFloat(document.getElementById('mB').value) || 3;
+  const sA = parseFloat(document.getElementById('sA').value) || 0;
+  const sB = parseFloat(document.getElementById('sB').value) || 0;
+  const e  = parseFloat(document.getElementById('corSlider').value);
+
+  const uA = sA * (dirs.A === 'right' ? 1 : -1);
+  const uB = sB * (dirs.B === 'right' ? 1 : -1);
+
+  const { vA, vB } = calcCollision(mA, uA, mB, uB, e);
+
+  const W = canvas.width / (window.devicePixelRatio || 1);
+  const H = canvas.height / (window.devicePixelRatio || 1);
+  const cy = H / 2;
+  const rA = getRadius(mA), rB = getRadius(mB);
+
+  // Starting positions — match exactly what drawIdle draws
+  let xA = W * 0.35;
+  let xB = W * 0.65;
+
+  // ── Pre-flight collision check ──────────────────────────────
+  // A is always left of B. They can only collide if they are closing,
+  // i.e. the gap (xB - xA) is shrinking: uA > uB.
+  const closing = uA > uB;
+
+  if (!closing) {
+    // Moving apart or parallel — will never meet
+    document.getElementById('goBtn').disabled = false;
+    showNoCollision();
+    return;
+  }
+
+  // They will collide — but will it happen on screen?
+  // Time to collision: gap closes at rate (uA - uB) pixels/unit-time
+  // Collision happens when xB(t) - xA(t) = rA + rB
+  // xA(t) = xA + uA*t,  xB(t) = xB + uB*t  (in velocity units * scale * dt)
+  // (xB - xA) - (uA - uB)*t = rA + rB  => t = ((xB-xA) - (rA+rB)) / (uA - uB)
+  const closingSpeed = uA - uB; // always > 0 here
+  const tCollide = ((xB - xA) - (rA + rB)) / closingSpeed; // in velocity-time units
+
+  // Convert to pixel positions at collision moment
+  const SCALE = 38;
+  const maxSpeed = Math.max(Math.abs(uA), Math.abs(uB), Math.abs(vA), Math.abs(vB), 1);
+  const scale2 = Math.min(SCALE, 90 / maxSpeed);
+
+  // Where do the spheres meet? xA + uA*t = xB + uB*t - (rA+rB)
+  const xAc = xA + uA * tCollide;
+  const xBc = xB + uB * tCollide;
+  const onScreen = xAc - rA > 0 && xBc + rB < W;
+
+  if (!onScreen) {
+    // Collision happens but off screen — show results immediately, no animation
+    document.getElementById('goBtn').disabled = false;
+    showResults(mA, uA, mB, uB, vA, vB, true);
+    return;
+  }
+
+  // Phase: 'approach' | 'collide' | 'depart' | 'done'
+  let phase = 'approach';
+  let flashFrames = 0;
+  let departFrames = 0;
+  const DEPART_FRAMES = 90;
+
+  document.getElementById('goBtn').disabled = true;
+  document.getElementById('resultsPanel').className = 'results-panel';
+
+  function step() {
+    const W2 = canvas.width / (window.devicePixelRatio || 1);
+    const H2 = canvas.height / (window.devicePixelRatio || 1);
+    ctx.clearRect(0, 0, W2, H2);
+    drawTrack(W2, H2);
+
+    if (phase === 'approach') {
+      xA += uA * scale2 * 0.016 * 60 * 0.016;  // ~dt based
+      xB += uB * scale2 * 0.016 * 60 * 0.016;
+
+      // Check collision
+      if (xB - xA <= rA + rB + 1) {
+        // Don't snap to centre — back up to exact touching point
+        const overlap = (rA + rB + 1) - (xB - xA);
+        const totalSpeed = Math.abs(uA) + Math.abs(uB) || 1;
+        xA -= overlap * (Math.abs(uA) / totalSpeed);
+        xB += overlap * (Math.abs(uB) / totalSpeed);
+        phase = 'collide';
+        flashFrames = 18;
+      }
+
+      drawSphere(xA, cy, rA, COLORS.A, 'A');
+      drawSphere(xB, cy, rB, COLORS.B, 'B');
+      drawArrow(xA, cy, uA, COLORS.A.arrow, `uA = ${Math.abs(uA).toFixed(1)}`, rA);
+      drawArrow(xB, cy, uB, COLORS.B.arrow, `uB = ${Math.abs(uB).toFixed(1)}`, rB);
+
+    } else if (phase === 'collide') {
+      flashFrames--;
+      // Draw flash
+      const alpha = flashFrames / 18;
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.7;
+      const flashX = (xA + xB) / 2;
+      const grad = ctx.createRadialGradient(flashX, cy, 0, flashX, cy, rA + rB);
+      grad.addColorStop(0, '#fff');
+      grad.addColorStop(0.4, '#ffe066');
+      grad.addColorStop(1, 'rgba(255,200,0,0)');
+      ctx.beginPath();
+      ctx.arc(flashX, cy, rA + rB + 10, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.restore();
+
+      drawSphere(xA, cy, rA, COLORS.A, 'A');
+      drawSphere(xB, cy, rB, COLORS.B, 'B');
+
+      if (flashFrames <= 0) {
+        phase = 'depart';
+        departFrames = 0;
+        showResults(mA, uA, mB, uB, vA, vB);
+      }
+
+    } else if (phase === 'depart') {
+      departFrames++;
+      xA += vA * scale2 * 0.016 * 60 * 0.016;
+      xB += vB * scale2 * 0.016 * 60 * 0.016;
+
+      drawSphere(xA, cy, rA, COLORS.A, 'A');
+      drawSphere(xB, cy, rB, COLORS.B, 'B');
+      drawArrow(xA, cy, vA, COLORS.A.arrow, `vA = ${Math.abs(vA).toFixed(1)}`, rA);
+      drawArrow(xB, cy, vB, COLORS.B.arrow, `vB = ${Math.abs(vB).toFixed(1)}`, rB);
+
+      // Stop when both off screen or enough time
+      const offA = xA + rA < 0 || xA - rA > W2;
+      const offB = xB + rB < 0 || xB - rB > W2;
+      if ((offA && offB) || departFrames > DEPART_FRAMES) {
+        phase = 'done';
+      }
+    } else {
+      // done - draw final state
+      drawSphere(xA, cy, rA, COLORS.A, 'A');
+      drawSphere(xB, cy, rB, COLORS.B, 'B');
+      drawArrow(xA, cy, vA, COLORS.A.arrow, `vA = ${Math.abs(vA).toFixed(1)}`, rA);
+      drawArrow(xB, cy, vB, COLORS.B.arrow, `vB = ${Math.abs(vB).toFixed(1)}`, rB);
+      document.getElementById('goBtn').disabled = false;
+      return;
+    }
+
+    raf = requestAnimationFrame(step);
+  }
+
+  raf = requestAnimationFrame(step);
+}
+
+
+function resetSim() {
+  if (raf) cancelAnimationFrame(raf);
+  raf = null;
+  document.getElementById('goBtn').disabled = false;
+  document.getElementById('resultsPanel').className = 'results-panel';
+  drawIdle();
+}
+
+// ─── Init ─────────────────────────────────────────────────────
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+drawIdle();
+
+// Redraw idle when inputs change
+['mA','mB','sA','sB'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => { if (!animState) drawIdle(); });
+});
+</script>
+</body>
+</html>

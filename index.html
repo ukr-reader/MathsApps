@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Maths Apps</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --ink: #1a1a2e;
+      --paper: #faf9f6;
+      --rule: #e8e4dc;
+      --accent-pure: #1d4e89;
+      --accent-stats: #2d6a4f;
+      --accent-mech: #7b3f00;
+      --accent-decision: #6b3fa0;
+      --muted: #7a7670;
+      --card-bg: #ffffff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      border-bottom: 2px solid var(--ink);
+      padding: 3.5rem 2rem 2.5rem;
+      text-align: center;
+      background-color: var(--paper);
+    }
+
+    .site-title {
+      font-family: 'Lora', serif;
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      position: relative;
+      display: inline-block;
+    }
+
+    .site-subtitle {
+      margin-top: 0.6rem;
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* ── Main layout ── */
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 3rem 2rem 5rem;
+    }
+
+    /* ── Section ── */
+    .section {
+      margin-bottom: 3.5rem;
+      opacity: 0;
+      transform: translateY(18px);
+      animation: rise 0.5s ease forwards;
+    }
+    .section:nth-child(1) { animation-delay: 0.1s; }
+    .section:nth-child(2) { animation-delay: 0.22s; }
+    .section:nth-child(3) { animation-delay: 0.34s; }
+    .section:nth-child(4) { animation-delay: 0.46s; }
+
+    @keyframes rise {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .section-pip {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .pure   .section-pip { background: var(--accent-pure); }
+    .stats  .section-pip { background: var(--accent-stats); }
+    .mech   .section-pip { background: var(--accent-mech); }
+    .decision .section-pip { background: var(--accent-decision); }
+
+    .section-title {
+      font-family: 'Lora', serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .section-rule {
+      flex: 1;
+      height: 1px;
+      background: var(--rule);
+    }
+
+    /* ── App cards ── */
+    .app-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding-left: 1.75rem;  /* indent past the pip */
+    }
+
+    .app-card {
+      background: var(--card-bg);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      transition: box-shadow 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .app-card:hover {
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      transform: translateY(-2px);
+    }
+
+    .pure  .app-card:hover { border-color: var(--accent-pure); }
+    .stats .app-card:hover { border-color: var(--accent-stats); }
+    .mech     .app-card:hover { border-color: var(--accent-mech); }
+    .decision .app-card:hover { border-color: var(--accent-decision); }
+
+    .app-link {
+      font-family: 'Lora', serif;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      line-height: 1.3;
+    }
+    .pure  .app-link { color: var(--accent-pure); }
+    .stats .app-link { color: var(--accent-stats); }
+    .mech     .app-link { color: var(--accent-mech); }
+    .decision .app-link { color: var(--accent-decision); }
+
+    .app-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    .app-desc {
+      font-size: 0.875rem;
+      color: var(--muted);
+      font-weight: 300;
+      line-height: 1.55;
+    }
+
+    /* ── Empty state ── */
+    .empty {
+      padding: 1rem 1.25rem;
+      padding-left: 1.75rem;
+      font-size: 0.875rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-top: 1px solid var(--rule);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1 class="site-title">Maths Apps</h1>
+  <p class="site-subtitle">Interactive tools for A-level mathematics</p>
+</header>
+
+<main>
+
+  <!-- Pure -->
+  <section class="section pure">
+    <div class="section-header">
+      <span class="section-pip"></span>
+      <h2 class="section-title">Pure</h2>
+      <span class="section-rule"></span>
+    </div>
+    <div class="app-list">
+    <div class="app-card">
+        <a class="app-link" href="trapezium_rule.html" target="_blank">
+          Trapezium rule for approximating definite integrals
+        </a>
+        <p class="app-desc">
+          See how the number of trapeziums affects the approximation, and how the curvature can affect whether we have an underestimate or an overestimate.
+        </p>
+      </div>
+
+ <div class="app-card">
+        <a class="app-link" href="trig-integrals.html" target="_blank">
+          12 Trig Integrals
+        </a>
+        <p class="app-desc">
+          Flash cards for practising the 12 important trigonometric integrals.
+        </p>
+      </div>
+
+ <div class="app-card">
+        <a class="app-link" href="iteration.html" target="_blank">
+          Chaos in fixed-point iteration
+        </a>
+        <p class="app-desc">
+          See how varying one parameter affects the cobweb/staircase diagram for convergence.
+        </p>
+      </div>
+
+<div class="app-card">
+        <a class="app-link" href="newton-raphson.html" target="_blank">
+          Basins of attraction for Newton-Rapshon
+        </a>
+        <p class="app-desc">
+          See how varying the initial estimate of a root can affect the convergence of Newton-Raphson.
+        </p>
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- Statistics -->
+  <section class="section stats">
+    <div class="section-header">
+      <span class="section-pip"></span>
+      <h2 class="section-title">Statistics</h2>
+      <span class="section-rule"></span>
+    </div>
+    <div class="app-list">
+    <div class="app-card">
+        <a class="app-link" href="normal_hyptest.html" target="_blank">
+          Hypothesis test for the mean of a normal distribution
+        </a>
+        <p class="app-desc">
+          Fill in the gaps in these practice questions on writing hypothesis tests for the mean of a normal distribution.
+        </p>
+      </div>
+
+      <div class="app-card">
+        <a class="app-link" href="normal_approx.html" target="_blank">
+          The normal approximation to binomial distribution
+        </a>
+        <p class="app-desc">
+          Visualise how a binomial distribution B(n, p) is approximated by a normal distribution as n grows large.
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- Further Mechanics -->
+  <section class="section mech">
+    <div class="section-header">
+      <span class="section-pip"></span>
+      <h2 class="section-title">Further Mechanics</h2>
+      <span class="section-rule"></span>
+    </div>
+    <div class="app-list">
+      <div class="app-card">
+        <a class="app-link" href="fmech_1d_2particles.html" target="_blank">
+          1D collisions between 2 particles
+        </a>
+        <p class="app-desc">
+          Explore elastic and inelastic collisions between two particles in one dimension, with live calculations of velocities and momentum.
+        </p>
+      </div>
+      
+      <div class="app-card">
+        <a class="app-link" href="fmech_1d_2particleswall.html" target="_blank">
+          1D collisions between 2 particles and a wall
+        </a>
+        <p class="app-desc">
+          Explore multiple elastic and inelastic collisions involving two particles and a fixed wall.
+        </p>
+      </div>
+ 
+    </div>
+  </section>
+
+
+  <!-- Decision -->
+  <section class="section decision">
+    <div class="section-header">
+      <span class="section-pip"></span>
+      <h2 class="section-title">Decision</h2>
+      <span class="section-rule"></span>
+    </div>
+    <div class="app-list">
+     
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Created by teachers at Hurtwood House and "Claude"
+</footer>
+
+</body>
+</html>

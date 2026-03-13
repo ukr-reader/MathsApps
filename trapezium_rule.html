@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trapezium Rule Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f4ef;
+    --panel: #ffffff;
+    --accent1: #e8445a;
+    --accent2: #4a90d9;
+    --accent3: #f5a623;
+    --accent4: #7bc67e;
+    --text: #2d2d2d;
+    --muted: #888;
+    --border: #e0dbd3;
+    --trap-fill: rgba(74, 144, 217, 0.35);
+    --trap-stroke: rgba(74, 144, 217, 0.85);
+    --curve-color: #e8445a;
+    --integral-fill: rgba(123, 198, 126, 0.35);
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 40px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  header h1 span {
+    color: var(--accent1);
+  }
+
+  header p {
+    font-size: 0.95rem;
+    color: var(--muted);
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  .app-card {
+    background: var(--panel);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    padding: 28px;
+    width: 100%;
+    max-width: 820px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  /* Controls row */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-end;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .control-group label {
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  select {
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--bg);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 36px 8px 14px;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  select:focus { outline: none; border-color: var(--accent2); }
+
+  /* Slider */
+  .slider-group {
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .slider-value {
+    font-family: 'Fira Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--accent2);
+    background: #eef5fd;
+    border-radius: 8px;
+    padding: 2px 10px;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--accent2) 0%, var(--accent2) var(--slider-pct, 6%), #dde6f0 var(--slider-pct, 6%));
+    outline: none;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 2px 6px rgba(74,144,217,0.4);
+    transition: transform 0.15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  /* Toggles */
+  .toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .toggle-btn {
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 800;
+    border: 2.5px solid var(--border);
+    border-radius: 50px;
+    padding: 8px 18px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+  }
+
+  .toggle-btn .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.18s;
+  }
+
+  .toggle-btn.active-trap {
+    border-color: var(--accent2);
+    color: var(--accent2);
+    background: #eef5fd;
+  }
+  .toggle-btn.active-trap .dot { background: var(--accent2); }
+
+  .toggle-btn.active-integral {
+    border-color: var(--accent4);
+    color: #4a9c4e;
+    background: #f0faf0;
+  }
+  .toggle-btn.active-integral .dot { background: var(--accent4); }
+
+  /* Canvas area */
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fafaf8;
+    border: 2px solid var(--border);
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Function label */
+  .fn-label {
+    position: absolute;
+    bottom: 14px;
+    left: 18px;
+    font-family: 'Fira Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--accent1);
+    background: rgba(255,255,255,0.85);
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1.5px solid #f5d0d5;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: 8px;
+    background: #f0eee9;
+    border-radius: 14px;
+    padding: 16px 22px;
+    border: 2px solid var(--border);
+  }
+
+  .stat-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .stat-swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .stat-label {
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  .stat-equals {
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .stat-value {
+    font-family: 'Fira Mono', monospace;
+    font-size: 1.05rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .stat-blue { color: var(--accent2); }
+  .stat-green { color: #4a9c4e; }
+
+  .stat-divider {
+    width: 1.5px;
+    height: 28px;
+    background: var(--border);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Footer note */
+  .footer-note {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Trapezium Rule <span>Explorer</span></h1>
+  <p>Approximating definite integrals with trapeziums</p>
+</header>
+
+<div class="app-card">
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Function</label>
+      <select id="fnSelect">
+        <option value="concave">Concave : y = 1 − x²</option>
+        <option value="convex">Convex : y = 1 + x²</option>
+        <option value="mixed">Mixed : y = 2x³ − 7x² + 5x + 4</option>
+      </select>
+    </div>
+
+    <div class="control-group slider-group">
+      <div class="slider-header">
+        <label>Number of Trapeziums</label>
+        <span class="slider-value" id="nDisplay">4</span>
+      </div>
+      <input type="range" id="nSlider" min="1" max="50" value="4">
+    </div>
+  </div>
+
+  <div class="toggles">
+    <button class="toggle-btn" id="btnTrap" onclick="toggleTrap()">
+      <span class="dot"></span> Show Trapeziums
+    </button>
+    <button class="toggle-btn" id="btnIntegral" onclick="toggleIntegral()">
+      <span class="dot"></span> Show Definite Integral
+    </button>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="graph" width="1400" height="900"></canvas>
+    <div class="fn-label" id="fnLabel">y = 1 − x²</div>
+  </div>
+
+  <div class="stats-bar" id="statsBar" style="display:none;">
+    <div class="stat-cell" id="statTrap" style="display:none;">
+      <span class="stat-swatch" style="background: rgba(74,144,217,0.75);"></span>
+      <span class="stat-label">Trapezium area</span>
+      <span class="stat-equals">=</span>
+      <span class="stat-value stat-blue">—</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-cell" id="statIntegral" style="display:none;">
+      <span class="stat-swatch" style="background: rgba(100,180,104,0.85);"></span>
+      <span class="stat-label">Exact area</span>
+      <span class="stat-equals">=</span>
+      <span class="stat-value stat-green">—</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-cell" id="statError" style="display:none;">
+      <span class="stat-label">Overestimate</span>
+      <span class="stat-value">—</span>
+    </div>
+  </div>
+
+  <div class="footer-note">Drag the slider to change the number of trapeziums and watch the approximation update live.</div>
+
+</div>
+
+<script>
+const configs = {
+  concave: {
+    label: 'y = 1 − x²',
+    f: x => 1 - x*x,
+    xMin: -1, xMax: 1,
+    xDisplay: -1.2, xDisplayMax: 1.2,
+    exactIntegral: () => 4/3,
+    exactLabel: '4/3',
+    defaultN: 4,
+    defaultH: 0.5, // each strip width
+    yPad: 0.2,
+  },
+  convex: {
+    label: 'y = 1 + x²',
+    f: x => 1 + x*x,
+    xMin: 0, xMax: 2,
+    xDisplay: -0.25, xDisplayMax: 2.25,
+    exactIntegral: () => 2 + 8/3, // integral of 1+x^2 from 0 to 2 = [x + x^3/3] = 2 + 8/3 = 14/3
+    exactLabel: '14/3',
+    defaultN: 4,
+    defaultH: 0.5,
+    yPad: 0.2,
+  },
+  mixed: {
+    label: 'y = 2x³ − 7x² + 5x + 4',
+    f: x => 2*x*x*x - 7*x*x + 5*x + 4,
+    xMin: 0, xMax: 2,
+    xDisplay: -0.25, xDisplayMax: 2.25,
+    exactIntegral: () => 22/3,
+    exactLabel: '22/3',
+    defaultN: 4,
+    defaultH: 0.5,
+    yPad: 0.2,
+  }
+};
+
+let currentFn = 'concave';
+let showTrap = false;
+let showIntegral = false;
+let nTrap = 4;
+
+const canvas = document.getElementById('graph');
+const ctx = canvas.getContext('2d');
+const slider = document.getElementById('nSlider');
+const nDisplay = document.getElementById('nDisplay');
+const fnLabel = document.getElementById('fnLabel');
+const fnSelect = document.getElementById('fnSelect');
+
+function toggleTrap() {
+  showTrap = !showTrap;
+  document.getElementById('btnTrap').classList.toggle('active-trap', showTrap);
+  draw();
+}
+
+function toggleIntegral() {
+  showIntegral = !showIntegral;
+  document.getElementById('btnIntegral').classList.toggle('active-integral', showIntegral);
+  draw();
+}
+
+slider.addEventListener('input', () => {
+  nTrap = parseInt(slider.value);
+  nDisplay.textContent = nTrap;
+  // update slider gradient
+  const pct = ((nTrap - 1) / 49 * 100).toFixed(1) + '%';
+  slider.style.setProperty('--slider-pct', pct);
+  draw();
+});
+
+fnSelect.addEventListener('change', () => {
+  currentFn = fnSelect.value;
+  const cfg = configs[currentFn];
+  fnLabel.textContent = cfg.label;
+  // reset slider to default
+  nTrap = cfg.defaultN;
+  slider.value = nTrap;
+  nDisplay.textContent = nTrap;
+  const pct = ((nTrap - 1) / 49 * 100).toFixed(1) + '%';
+  slider.style.setProperty('--slider-pct', pct);
+  draw();
+});
+
+// Drawing
+function draw() {
+  const cfg = configs[currentFn];
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Compute y range
+  const { f, xDisplay, xDisplayMax, xMin, xMax } = cfg;
+  let yMin = Infinity, yMax = -Infinity;
+  const steps = 400;
+  for (let i = 0; i <= steps; i++) {
+    const x = xDisplay + (xDisplayMax - xDisplay) * i / steps;
+    const y = f(x);
+    if (y < yMin) yMin = y;
+    if (y > yMax) yMax = y;
+  }
+  // Ensure y=0 is visible
+  yMin = Math.min(yMin, 0);
+  yMax = Math.max(yMax, 0);
+
+  const yPad = (yMax - yMin) * 0.18;
+  const yLo = yMin - yPad;
+  const yHi = yMax + yPad;
+
+  // Margins
+  const ml = 90, mr = 60, mt = 60, mb = 72;
+  const pw = W - ml - mr;
+  const ph = H - mt - mb;
+
+  function toX(x) { return ml + (x - xDisplay) / (xDisplayMax - xDisplay) * pw; }
+  function toY(y) { return mt + (1 - (y - yLo) / (yHi - yLo)) * ph; }
+
+  // ---- Background ----
+  ctx.fillStyle = '#fafaf8';
+  ctx.fillRect(0, 0, W, H);
+
+  // ---- Grid ----
+  ctx.save();
+  ctx.strokeStyle = '#ece8e0';
+  ctx.lineWidth = 1.5;
+  // vertical grid lines
+  const xStep = niceStep(xDisplayMax - xDisplay, 8);
+  let xg = Math.ceil(xDisplay / xStep) * xStep;
+  while (xg <= xDisplayMax + 1e-9) {
+    const px = toX(xg);
+    ctx.beginPath(); ctx.moveTo(px, mt); ctx.lineTo(px, mt + ph);
+    ctx.stroke();
+    xg += xStep;
+  }
+  // horizontal grid lines
+  const yStep = niceStep(yHi - yLo, 6);
+  let yg = Math.ceil(yLo / yStep) * yStep;
+  while (yg <= yHi + 1e-9) {
+    const py = toY(yg);
+    ctx.beginPath(); ctx.moveTo(ml, py); ctx.lineTo(ml + pw, py);
+    ctx.stroke();
+    yg += yStep;
+  }
+  ctx.restore();
+
+  // ---- Trapeziums (filled, behind curve) ----
+  if (showTrap) {
+    const h = (xMax - xMin) / nTrap;
+    ctx.save();
+    ctx.fillStyle = 'rgba(74,144,217,0.28)';
+    ctx.strokeStyle = 'rgba(74,144,217,0.9)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < nTrap; i++) {
+      const x0 = xMin + i * h;
+      const x1 = x0 + h;
+      const y0 = f(x0);
+      const y1 = f(x1);
+      const px0 = toX(x0), px1 = toX(x1);
+      const py0 = toY(y0), py1 = toY(y1);
+      const pyBase = toY(0);
+
+      ctx.beginPath();
+      ctx.moveTo(px0, pyBase);
+      ctx.lineTo(px0, py0);
+      ctx.lineTo(px1, py1);
+      ctx.lineTo(px1, pyBase);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ---- Integral shading ----
+  if (showIntegral) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(123,198,126,0.28)';
+    ctx.beginPath();
+    const curveSteps = 600;
+    ctx.moveTo(toX(xMin), toY(0));
+    for (let i = 0; i <= curveSteps; i++) {
+      const x = xMin + (xMax - xMin) * i / curveSteps;
+      ctx.lineTo(toX(x), toY(f(x)));
+    }
+    ctx.lineTo(toX(xMax), toY(0));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ---- Axes ----
+  ctx.save();
+  ctx.strokeStyle = '#b0a898';
+  ctx.lineWidth = 2;
+  // x-axis
+  const yAxisPx = toY(0);
+  ctx.beginPath(); ctx.moveTo(ml, yAxisPx); ctx.lineTo(ml + pw, yAxisPx); ctx.stroke();
+  // y-axis
+  const xAxisPx = toX(0);
+  if (xAxisPx >= ml && xAxisPx <= ml + pw) {
+    ctx.beginPath(); ctx.moveTo(xAxisPx, mt); ctx.lineTo(xAxisPx, mt + ph); ctx.stroke();
+  }
+  ctx.restore();
+
+  // ---- Axis labels ----
+  ctx.save();
+  ctx.fillStyle = '#888';
+  ctx.font = '500 33px Fira Mono, monospace';
+  ctx.textAlign = 'center';
+  xg = Math.ceil(xDisplay / xStep) * xStep;
+  while (xg <= xDisplayMax + 1e-9) {
+    const px = toX(xg);
+    const label = Math.abs(xg) < 1e-9 ? '0' : (Math.abs(xg - Math.round(xg)) < 0.001 ? Math.round(xg).toString() : xg.toFixed(1));
+    if (Math.abs(xg) > 1e-9 || true) {
+      ctx.fillText(label, px, yAxisPx + 46);
+    }
+    xg += xStep;
+  }
+  ctx.textAlign = 'right';
+  yg = Math.ceil(yLo / yStep) * yStep;
+  while (yg <= yHi + 1e-9) {
+    if (Math.abs(yg) > 1e-9) {
+      const py = toY(yg);
+      const label = Math.abs(yg - Math.round(yg)) < 0.001 ? Math.round(yg).toString() : yg.toFixed(1);
+      ctx.fillText(label, ml - 14, py + 11);
+    }
+    yg += yStep;
+  }
+  ctx.restore();
+
+  // ---- Axis arrows ----
+  ctx.save();
+  ctx.fillStyle = '#b0a898';
+  // x-axis arrow
+  arrowHead(ctx, ml + pw, yAxisPx, 'right');
+  // y-axis arrow (only if visible)
+  if (xAxisPx >= ml && xAxisPx <= ml + pw) {
+    arrowHead(ctx, xAxisPx, mt, 'up');
+  }
+  ctx.restore();
+
+  // Axis labels x, y
+  ctx.save();
+  ctx.font = 'italic bold 39px Nunito, sans-serif';
+  ctx.fillStyle = '#aaa';
+  ctx.textAlign = 'left';
+  ctx.fillText('x', ml + pw + 12, yAxisPx + 8);
+  if (xAxisPx >= ml && xAxisPx <= ml + pw) {
+    ctx.fillText('y', xAxisPx + 12, mt - 8);
+  } else {
+    ctx.fillText('y', ml + 12, mt - 8);
+  }
+  ctx.restore();
+
+  // ---- Curve ----
+  ctx.save();
+  ctx.strokeStyle = '#e8445a';
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  const curveSteps2 = 600;
+  let first = true;
+  for (let i = 0; i <= curveSteps2; i++) {
+    const x = xDisplay + (xDisplayMax - xDisplay) * i / curveSteps2;
+    const y = f(x);
+    const px = toX(x), py = toY(y);
+    if (first) { ctx.moveTo(px, py); first = false; }
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // ---- Update HTML stats bar ----
+  updateStatsBar(cfg);
+
+  // ---- Integration bounds markers ----
+  ctx.save();
+  ctx.setLineDash([6, 4]);
+  ctx.strokeStyle = '#ccc';
+  ctx.lineWidth = 1.5;
+  [xMin, xMax].forEach(bx => {
+    const px = toX(bx);
+    ctx.beginPath(); ctx.moveTo(px, mt); ctx.lineTo(px, mt + ph); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function updateStatsBar(cfg) {
+  const bar = document.getElementById('statsBar');
+  const trapCell = document.getElementById('statTrap');
+  const integralCell = document.getElementById('statIntegral');
+  const errorCell = document.getElementById('statError');
+
+  if (!showTrap && !showIntegral) {
+    bar.style.display = 'none';
+    return;
+  }
+
+  bar.style.display = 'flex';
+
+  if (showTrap) {
+    const trapArea = computeTrapArea(cfg, nTrap);
+    trapCell.style.display = 'flex';
+    trapCell.querySelector('.stat-value').textContent = trapArea.toFixed(5);
+  } else {
+    trapCell.style.display = 'none';
+  }
+
+  if (showIntegral) {
+    const exact = cfg.exactIntegral();
+    integralCell.style.display = 'flex';
+    integralCell.querySelector('.stat-value').textContent = cfg.exactLabel;
+  } else {
+    integralCell.style.display = 'none';
+  }
+
+  if (showTrap && showIntegral) {
+    const trapArea = computeTrapArea(cfg, nTrap);
+    const exact = cfg.exactIntegral();
+    const pct = Math.abs(trapArea - exact) / Math.abs(exact) * 100;
+    const over = trapArea > exact;
+    errorCell.style.display = 'flex';
+    errorCell.querySelector('.stat-label').textContent = over ? 'Overestimate' : 'Underestimate';
+    errorCell.querySelector('.stat-value').textContent = `by ${pct.toPrecision(3)}%`;
+    errorCell.style.color = over ? '#e8445a' : '#e07b00';
+    errorCell.querySelector('.stat-value').style.color = over ? '#e8445a' : '#e07b00';
+    errorCell.querySelector('.stat-label').style.color = over ? '#e8445a' : '#e07b00';
+  } else {
+    errorCell.style.display = 'none';
+  }
+}
+
+function computeTrapArea(cfg, n) {
+  const { f, xMin, xMax } = cfg;
+  const h = (xMax - xMin) / n;
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const x0 = xMin + i * h;
+    const x1 = x0 + h;
+    sum += 0.5 * (f(x0) + f(x1)) * h;
+  }
+  return sum;
+}
+
+function arrowHead(ctx, x, y, dir) {
+  const s = 9;
+  ctx.beginPath();
+  if (dir === 'right') {
+    ctx.moveTo(x, y - s/2);
+    ctx.lineTo(x + s, y);
+    ctx.lineTo(x, y + s/2);
+  } else if (dir === 'up') {
+    ctx.moveTo(x - s/2, y);
+    ctx.lineTo(x, y - s);
+    ctx.lineTo(x + s/2, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function niceStep(range, targetTicks) {
+  const rough = range / targetTicks;
+  const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+  const options = [1, 2, 2.5, 5, 10];
+  let best = options[options.length - 1];
+  for (const o of options) {
+    if (o * mag >= rough) { best = o * mag; break; }
+  }
+  return best;
+}
+
+// Init
+draw();
+</script>
+</body>
+</html>

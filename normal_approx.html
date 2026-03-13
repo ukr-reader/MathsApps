@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Binomial Distribution Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* ── THEME VARIABLES (swap these to restyle everything) ── */
+  :root {
+    --bg:           #f0f4ff;
+    --surface:      #ffffff;
+    --surface-2:    #f7f9ff;
+    --border:       #dde4f5;
+    --text:         #1e2a4a;
+    --text-soft:    #5a6a8a;
+    --accent:       #4f7ef8;
+    --accent-light: #e0e9ff;
+    --bar-fill:     #7eb8f7;
+    --bar-hi:       #f59e0b;
+    --normal-curve: #8b5cf6;
+    --toggle-on:    #4caf7d;
+    --toggle-off:   #c5cede;
+    --radius:       14px;
+    --radius-sm:    8px;
+    --shadow:       0 4px 20px rgba(79,126,248,0.10);
+    --font-main:    'Nunito', sans-serif;
+    --font-mono:    'JetBrains Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-main);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 3rem;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+    margin-bottom: 0.25rem;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--text-soft);
+    font-size: 0.95rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    max-width: 820px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* ── PARAMETER ROW ── */
+  .param-row {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .param-group {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .param-group label {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--text);
+  }
+
+  .param-group input[type="number"] {
+    width: 80px;
+    padding: 0.4rem 0.6rem;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    color: var(--text);
+    background: var(--surface-2);
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  .param-group input[type="number"]:focus {
+    border-color: var(--accent);
+  }
+
+  .btn-plot {
+    padding: 0.5rem 1.3rem;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-main);
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn-plot:hover { background: #3a68e0; }
+  .btn-plot:active { transform: scale(0.97); }
+
+  .error-msg {
+    color: #e53935;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-top: 0.4rem;
+    min-height: 1.1rem;
+  }
+
+  /* ── CANVAS ── */
+  #chartCanvas {
+    display: block;
+    width: 100%;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    border: 1.5px solid var(--border);
+    cursor: default;
+  }
+
+  /* ── TOGGLE ── */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 0.9rem;
+  }
+
+  .toggle-label {
+    font-weight: 700;
+    font-size: 0.97rem;
+    color: var(--text);
+  }
+
+  .toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 26px;
+    flex-shrink: 0;
+  }
+
+  .toggle-switch input { display: none; }
+
+  .toggle-switch .slider {
+    position: absolute;
+    inset: 0;
+    background: var(--toggle-off);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.25s;
+  }
+
+  .toggle-switch .slider::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: #fff;
+    border-radius: 50%;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.25s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+  }
+
+  .toggle-switch input:checked + .slider { background: var(--toggle-on); }
+  .toggle-switch input:checked + .slider::after { transform: translateX(22px); }
+
+  .normal-info {
+    display: none;
+    margin-top: 0.65rem;
+    padding: 0.55rem 0.9rem;
+    background: #f5f3ff;
+    border: 1.5px solid #c4b5fd;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    color: #5b21b6;
+    font-weight: 600;
+  }
+
+  /* ── PROBABILITY SECTION ── */
+  .prob-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .prob-row span {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .prob-row input[type="number"] {
+    width: 68px;
+    padding: 0.4rem 0.5rem;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.97rem;
+    color: var(--text);
+    background: var(--surface-2);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .prob-row input[type="number"]:focus { border-color: var(--bar-hi); }
+
+  .btn-show {
+    padding: 0.45rem 1.1rem;
+    background: var(--bar-hi);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-main);
+    font-weight: 700;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn-show:hover { background: #d97706; }
+  .btn-show:active { transform: scale(0.97); }
+
+  .prob-results {
+    margin-top: 0.8rem;
+    display: none;
+    gap: 0.5rem;
+    flex-direction: column;
+  }
+
+  .prob-result-line {
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    font-weight: 600;
+    padding: 0.45rem 0.8rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .prob-result-line.binom {
+    background: #fffbeb;
+    color: #92400e;
+    border: 1.5px solid #fcd34d;
+  }
+
+  .prob-result-line.normal {
+    background: #f5f3ff;
+    color: #5b21b6;
+    border: 1.5px solid #c4b5fd;
+  }
+
+  .section-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-soft);
+    margin-bottom: 0.65rem;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    margin-top: 0.7rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-soft);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .legend-swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .legend-swatch.bar    { background: var(--bar-fill); border: 1.5px solid #5aa0e0; }
+  .legend-swatch.hi     { background: var(--bar-hi);   border: 1.5px solid #e53935; }
+  .legend-swatch.curve  { background: var(--normal-curve); border-radius: 2px; height: 4px; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<h1>Binomial Distribution Explorer</h1>
+<p class="subtitle">Visualise X&nbsp;~&nbsp;B(n,&nbsp;p) and its Normal approximation</p>
+
+<!-- PARAMETERS -->
+<div class="card">
+  <div class="section-title">Binomial Distribution Parameters</div>
+  <div class="param-row">
+    <div class="param-group">
+      <label for="inputN">n =</label>
+      <input type="number" id="inputN" value="20" min="1" max="300" step="1">
+    </div>
+    <div class="param-group">
+      <label for="inputP">p =</label>
+      <input type="number" id="inputP" value="0.4" min="0" max="1" step="0.01">
+    </div>
+    <button class="btn-plot" id="btnPlot">Plot</button>
+    <div style="margin-left:auto; display:flex; align-items:center; gap:0.6rem;">
+      <label class="toggle-switch">
+        <input type="checkbox" id="toggleNormal">
+        <span class="slider"></span>
+      </label>
+      <span class="toggle-label">Show Normal approximation</span>
+    </div>
+  </div>
+  <div class="error-msg" id="paramError"></div>
+</div>
+
+<!-- CANVAS -->
+<div class="card" style="padding: 1rem 1.25rem 0.85rem;">
+  <canvas id="chartCanvas" height="160"></canvas>
+</div>
+
+<!-- PROBABILITY -->
+<div class="card">
+  <div class="section-title">Probability Calculator</div>
+  <div class="prob-row">
+    <span>P(</span>
+    <input type="number" id="probV1" placeholder="a" step="1">
+    <span>≤ X ≤</span>
+    <input type="number" id="probV2" placeholder="b" step="1">
+    <span>)</span>
+    <button class="btn-show" id="btnShow">Show me</button>
+  </div>
+  <div class="error-msg" id="probError"></div>
+  <div class="prob-results" id="probResults">
+    <div class="prob-result-line binom" id="resultBinom"></div>
+    <div class="prob-result-line normal" id="resultNormal" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+// ── UTILITY FUNCTIONS ──────────────────────────────────────
+
+function toPrecision3(x) {
+  // Round to 3 significant figures, return as a clean number string
+  if (x === 0) return '0';
+  const d = Math.ceil(Math.log10(Math.abs(x)));
+  const factor = Math.pow(10, 3 - d);
+  return String(Math.round(x * factor) / factor);
+}
+
+function round3sf(x) {
+  if (!isFinite(x) || x === 0) return x;
+  const mag = Math.floor(Math.log10(Math.abs(x)));
+  const factor = Math.pow(10, 2 - mag);
+  return Math.round(x * factor) / factor;
+}
+
+// log of binomial coefficient via log-gamma (Stirling ok for our range)
+function logFactorial(n) {
+  if (n <= 1) return 0;
+  let s = 0;
+  for (let i = 2; i <= n; i++) s += Math.log(i);
+  return s;
+}
+
+function binomPMF(k, n, p) {
+  if (p === 0) return k === 0 ? 1 : 0;
+  if (p === 1) return k === n ? 1 : 0;
+  const logP = logFactorial(n) - logFactorial(k) - logFactorial(n - k)
+               + k * Math.log(p) + (n - k) * Math.log(1 - p);
+  return Math.exp(logP);
+}
+
+// Normal PDF
+function normalPDF(x, mu, sigma) {
+  return Math.exp(-0.5 * ((x - mu) / sigma) ** 2) / (sigma * Math.sqrt(2 * Math.PI));
+}
+
+// Normal CDF via numerical approximation (Abramowitz & Stegun)
+function normalCDF(x) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(x));
+  const poly = t * (0.319381530
+             + t * (-0.356563782
+             + t * (1.781477937
+             + t * (-1.821255978
+             + t * 1.330274429))));
+  const pdf  = Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+  const cdf  = 1 - pdf * poly;
+  return x >= 0 ? cdf : 1 - cdf;
+}
+
+function normalRangeCDF(a, b, mu, sigma) {
+  return normalCDF((b - mu) / sigma) - normalCDF((a - mu) / sigma);
+}
+
+function binomRangeP(v1, v2, n, p) {
+  let s = 0;
+  for (let k = v1; k <= v2; k++) s += binomPMF(k, n, p);
+  return s;
+}
+
+function fmt(x, dp = 4) {
+  return x.toFixed(dp);
+}
+
+
+// ── STATE ──────────────────────────────────────────────────
+
+let state = {
+  n: 20, p: 0.4,
+  showNormal: false,
+  highlight: null,   // { v1, v2 }
+};
+
+
+// ── CANVAS DRAWING ─────────────────────────────────────────
+
+const canvas  = document.getElementById('chartCanvas');
+const ctx     = canvas.getContext('2d');
+
+function getTheme() {
+  const s = getComputedStyle(document.documentElement);
+  return {
+    barFill:  s.getPropertyValue('--bar-fill').trim(),
+    barHi:    s.getPropertyValue('--bar-hi').trim(),
+    curve:    s.getPropertyValue('--normal-curve').trim(),
+    text:     s.getPropertyValue('--text').trim(),
+    textSoft: s.getPropertyValue('--text-soft').trim(),
+    border:   s.getPropertyValue('--border').trim(),
+    surface2: s.getPropertyValue('--surface-2').trim(),
+  };
+}
+
+function draw() {
+  const { n, p, showNormal, highlight } = state;
+  const theme = getTheme();
+
+  // Resize canvas to its CSS width
+  const W = canvas.clientWidth;
+  const H = canvas.clientHeight || 320;
+  canvas.width  = W * devicePixelRatio;
+  canvas.height = H * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+
+  const PAD = { top: 24, right: 20, bottom: 48, left: 52 };
+  const plotW = W - PAD.left - PAD.right;
+  const plotH = H - PAD.top  - PAD.bottom;
+
+  // Compute PMF values
+  const pmf = [];
+  for (let k = 0; k <= n; k++) pmf.push(binomPMF(k, n, p));
+  const maxPMF = Math.max(...pmf);
+
+  // Normal params
+  const mu    = n * p;
+  const sigma = Math.sqrt(n * p * (1 - p));
+
+  // --- coordinate helpers ---
+  // x-axis: integers 0..n, each bar width = plotW/(n+1)
+  const barSlot = plotW / (n + 1);   // slot width per integer
+  const xOf = k => PAD.left + (k + 0.5) * barSlot; // centre of bar k
+  const yOf = v => PAD.top  + plotH * (1 - v / maxPMF);
+
+  // Clamp so labels don't get crushed
+  const fontSize = Math.max(9, Math.min(13, Math.floor(barSlot * 0.55)));
+
+  // ── background
+  ctx.clearRect(0, 0, W, H);
+
+  // ── grid lines (horizontal)
+  ctx.strokeStyle = theme.border;
+  ctx.lineWidth   = 1;
+  const gridSteps = 4;
+  for (let i = 0; i <= gridSteps; i++) {
+    const frac = i / gridSteps;
+    const y    = PAD.top + plotH * frac;
+    ctx.beginPath();
+    ctx.moveTo(PAD.left, y);
+    ctx.lineTo(PAD.left + plotW, y);
+    ctx.stroke();
+    // y-axis labels
+    const val = maxPMF * (1 - frac);
+    ctx.fillStyle   = theme.textSoft;
+    ctx.font        = `${Math.max(9,fontSize-1)}px 'JetBrains Mono', monospace`;
+    ctx.textAlign   = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(val.toFixed(3), PAD.left - 6, y);
+  }
+
+  // ── bars
+  for (let k = 0; k <= n; k++) {
+    const barW   = barSlot * 0.9;   // slight gap between bars
+    const bx     = PAD.left + k * barSlot + (barSlot - barW) / 2;
+    const byTop  = yOf(pmf[k]);
+    const byBot  = PAD.top + plotH;
+    const barH   = byBot - byTop;
+
+    const inRange = highlight && k >= highlight.v1 && k <= highlight.v2;
+    ctx.fillStyle = inRange ? theme.barHi : theme.barFill;
+
+    // Rounded top corners
+    const r = Math.min(4, barW / 2, barH / 2);
+    ctx.beginPath();
+    ctx.moveTo(bx + r, byTop);
+    ctx.lineTo(bx + barW - r, byTop);
+    ctx.quadraticCurveTo(bx + barW, byTop, bx + barW, byTop + r);
+    ctx.lineTo(bx + barW, byBot);
+    ctx.lineTo(bx, byBot);
+    ctx.lineTo(bx, byTop + r);
+    ctx.quadraticCurveTo(bx, byTop, bx + r, byTop);
+    ctx.closePath();
+    ctx.fill();
+
+    // Bar outline
+    ctx.strokeStyle = inRange ? '#d97706' : '#5aa0e0';
+    ctx.lineWidth   = 0.8;
+    ctx.stroke();
+  }
+
+  // ── x-axis tick marks and labels
+  ctx.fillStyle    = theme.text;
+  ctx.font         = `${fontSize}px 'JetBrains Mono', monospace`;
+  ctx.textAlign    = 'center';
+  ctx.textBaseline = 'top';
+
+  const axisY = PAD.top + plotH;
+  const labelEvery = Math.ceil(n / Math.max(1, Math.floor(plotW / (fontSize * 2.2))));
+
+  for (let k = 0; k <= n; k++) {
+    const tx = xOf(k);
+    // tick mark at every integer
+    ctx.strokeStyle = theme.textSoft;
+    ctx.lineWidth   = 1;
+    ctx.beginPath();
+    ctx.moveTo(tx, axisY);
+    ctx.lineTo(tx, axisY + 4);
+    ctx.stroke();
+    // label only where not too crowded
+    if (k % labelEvery === 0) {
+      ctx.fillText(k, tx, axisY + 7);
+    }
+  }
+
+  // ── axis label  "x"
+  ctx.fillStyle    = theme.textSoft;
+  ctx.font         = `italic ${fontSize + 1}px 'Nunito', sans-serif`;
+  ctx.textAlign    = 'center';
+  ctx.fillText('x', PAD.left + plotW / 2, PAD.top + plotH + 30);
+
+  // ── Normal curve
+  if (showNormal && sigma > 0) {
+    const normalMax = normalPDF(mu, mu, sigma);
+    const scale = maxPMF / normalMax;
+
+    const steps = 400;
+    const xStart = mu - 4 * sigma;
+    const xEnd   = mu + 4 * sigma;
+    const axisY  = PAD.top + plotH;
+
+    // Helper: canvas coords for a domain x value on the curve
+    const cxOf = xVal => PAD.left + (xVal + 0.5) * barSlot;
+    const cyOf = xVal => yOf(normalPDF(xVal, mu, sigma) * scale);
+
+    // ── Shaded region under curve between (v1-0.5) and (v2+0.5)
+    if (highlight) {
+      const shadeStart = highlight.v1 - 0.5;
+      const shadeEnd   = highlight.v2 + 0.5;
+
+      ctx.beginPath();
+      ctx.moveTo(cxOf(shadeStart), axisY);
+      for (let i = 0; i <= steps; i++) {
+        const xVal = shadeStart + (shadeEnd - shadeStart) * i / steps;
+        ctx.lineTo(cxOf(xVal), cyOf(xVal));
+      }
+      ctx.lineTo(cxOf(shadeEnd), axisY);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(139, 92, 246, 0.40)';
+      ctx.fill();
+    }
+
+    // ── Curve stroke (drawn on top of shading)
+    ctx.beginPath();
+    ctx.strokeStyle = theme.curve;
+    ctx.lineWidth   = 2.5;
+    ctx.lineJoin    = 'round';
+
+    let first = true;
+    for (let i = 0; i <= steps; i++) {
+      const xVal = xStart + (xEnd - xStart) * i / steps;
+      const cx = cxOf(xVal);
+      const cy = cyOf(xVal);
+      if (first) { ctx.moveTo(cx, cy); first = false; }
+      else        ctx.lineTo(cx, cy);
+    }
+    ctx.stroke();
+  }
+
+  // ── axes
+  ctx.strokeStyle = theme.textSoft;
+  ctx.lineWidth   = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(PAD.left, PAD.top);
+  ctx.lineTo(PAD.left, PAD.top + plotH);
+  ctx.lineTo(PAD.left + plotW, PAD.top + plotH);
+  ctx.stroke();
+
+  // ── canvas key (top-right corner)
+  const keyX     = PAD.left + plotW - 8;
+  const keyYStart = PAD.top + 8;
+  const keyLineH  = 26;
+  const keyFontSz = 20;
+
+  ctx.font      = `600 ${keyFontSz}px 'JetBrains Mono', monospace`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'top';
+
+  // X ~ B(n, p) line — always shown, blue
+  const mu3  = round3sf(n * p);
+  const v3   = round3sf(n * p * (1 - p));
+  ctx.fillStyle = '#2563eb';
+  ctx.fillText(`X ~ B(${n}, ${p})`, keyX, keyYStart);
+
+  // Y ~ N(mu, var) line — only when normal is on, pink
+  if (showNormal) {
+    ctx.fillStyle = theme.curve;
+    ctx.fillText(`Y ~ N(${mu3}, ${v3})`, keyX, keyYStart + keyLineH);
+  }
+}
+
+
+
+// ── PROBABILITY RESULTS ────────────────────────────────────
+
+function updateProbResults() {
+  const { n, p, showNormal, highlight } = state;
+  const resultsEl   = document.getElementById('probResults');
+  const binomEl     = document.getElementById('resultBinom');
+  const normalEl    = document.getElementById('resultNormal');
+
+  if (!highlight) { resultsEl.style.display = 'none'; return; }
+
+  const { v1, v2 } = highlight;
+  const bp = binomRangeP(v1, v2, n, p);
+  binomEl.textContent = `Binomial:  P(${v1} ≤ X ≤ ${v2}) = ${fmt(bp)}`;
+
+  if (showNormal) {
+    const mu    = n * p;
+    const sigma = Math.sqrt(n * p * (1 - p));
+    const np    = normalRangeCDF(v1 - 0.5, v2 + 0.5, mu, sigma);
+    normalEl.textContent = `Normal approximation:  P(${v1 - 0.5} ≤ Y ≤ ${v2 + 0.5}) = ${fmt(np)}`;
+    normalEl.style.display = 'block';
+  } else {
+    normalEl.style.display = 'none';
+  }
+
+  resultsEl.style.display = 'flex';
+}
+
+
+// ── FULL RENDER ────────────────────────────────────────────
+
+function render() {
+  draw();
+  updateProbResults();
+}
+
+
+// ── VALIDATION ────────────────────────────────────────────
+
+function validateParams() {
+  const nRaw = document.getElementById('inputN').value;
+  const pRaw = document.getElementById('inputP').value;
+  const errEl = document.getElementById('paramError');
+
+  const n = parseInt(nRaw, 10);
+  const p = parseFloat(pRaw);
+
+  if (!Number.isInteger(n) || n < 1) {
+    errEl.textContent = 'n must be a positive integer.'; return false;
+  }
+  if (n > 300) {
+    errEl.textContent = 'n is very large — consider keeping n ≤ 300 for a clear chart.'; return false;
+  }
+  if (isNaN(p) || p < 0 || p > 1) {
+    errEl.textContent = 'p must be a number between 0 and 1.'; return false;
+  }
+
+  errEl.textContent = '';
+  return { n, p };
+}
+
+
+// ── EVENT LISTENERS ────────────────────────────────────────
+
+document.getElementById('btnPlot').addEventListener('click', () => {
+  const result = validateParams();
+  if (!result) return;
+  state.n = result.n;
+  state.p = result.p;
+  state.highlight = null;   // clear highlight when params change
+  document.getElementById('probResults').style.display = 'none';
+  render();
+});
+
+// Also plot on Enter key in param fields
+['inputN','inputP'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('btnPlot').click();
+  });
+});
+
+document.getElementById('toggleNormal').addEventListener('change', function () {
+  state.showNormal = this.checked;
+  render();
+});
+
+document.getElementById('btnShow').addEventListener('click', () => {
+  const v1Raw = document.getElementById('probV1').value;
+  const v2Raw = document.getElementById('probV2').value;
+  const errEl = document.getElementById('probError');
+  const { n } = state;
+
+  const v1 = parseInt(v1Raw, 10);
+  const v2 = parseInt(v2Raw, 10);
+
+  if (isNaN(v1) || isNaN(v2)) {
+    errEl.textContent = 'Please enter integer values for both bounds.'; return;
+  }
+  if (v1 > v2) {
+    errEl.textContent = 'The left value must be ≤ the right value.'; return;
+  }
+  if (v1 < 0 || v2 > n) {
+    errEl.textContent = `Values must be in range [0, n] = [0, ${n}].`; return;
+  }
+
+  errEl.textContent = '';
+  state.highlight = { v1, v2 };
+  render();
+});
+
+// Also trigger on Enter in prob fields
+['probV1','probV2'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('btnShow').click();
+  });
+});
+
+// Redraw on resize
+window.addEventListener('resize', () => { render(); });
+
+
+// ── INITIAL DRAW ───────────────────────────────────────────
+render();
+</script>
+</body>
+</html>

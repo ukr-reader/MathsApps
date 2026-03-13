@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fixed-Point Iteration: kx(1−x)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;0,800;1,400&family=Fira+Mono:wght@400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #f0f4ff;
+    color: #2a2d3e;
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #3a3d8f;
+    margin-bottom: 2px;
+    letter-spacing: -0.01em;
+  }
+
+  .subtitle {
+    font-style: italic;
+    color: #7878a8;
+    font-size: 1.05rem;
+    margin-bottom: 20px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .panel {
+    background: #ffffff;
+    border: 2px solid #c8cef0;
+    border-radius: 14px 14px 0 0;
+    padding: 16px 20px 12px;
+    position: relative;
+    box-shadow: 0 2px 12px rgba(100,110,200,0.08);
+  }
+
+  .panel-label {
+    font-family: 'Fira Mono', monospace;
+    font-size: 0.72rem;
+    color: #9898c8;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+  }
+
+  canvas {
+    display: block;
+    border-radius: 8px;
+    cursor: crosshair;
+    background: #f8f9ff;
+    border: 1.5px solid #dde0f8;
+  }
+
+  .controls {
+    background: #eef0fc;
+    border: 2px solid #c8cef0;
+    border-top: none;
+    border-radius: 0 0 14px 14px;
+    padding: 14px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 4px 12px rgba(100,110,200,0.07);
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .slider-label {
+    font-family: 'Fira Mono', monospace;
+    font-size: 0.9rem;
+    color: #5555aa;
+    min-width: 22px;
+    font-weight: 500;
+  }
+
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 6px;
+    background: #c8cef0;
+    border-radius: 3px;
+    outline: none;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #5b6ee8;
+    cursor: pointer;
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(91,110,232,0.4);
+  }
+
+  input[type=range]::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, #5b6ee8, #e85ba0);
+    height: 6px;
+    border-radius: 3px;
+  }
+
+  .k-display {
+    font-family: 'Fira Mono', monospace;
+    font-size: 0.9rem;
+    color: #3a3d8f;
+    font-weight: 500;
+    min-width: 72px;
+    text-align: right;
+  }
+
+  .info-row {
+    display: flex;
+    gap: 20px;
+    font-family: 'Fira Mono', monospace;
+    font-size: 0.78rem;
+    color: #8888bb;
+  }
+
+  .info-item span { color: #3a3d8f; font-weight: 500; }
+
+  .bifur-panel {
+    margin-top: 16px;
+    border-radius: 14px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Fixed-Point Iteration</h1>
+<p class="subtitle">Cobweb diagram for f(x) = kx(1−x)</p>
+
+<div class="container">
+  <div class="panel">
+    <div class="panel-label">Cobweb Diagram</div>
+    <canvas id="topCanvas"></canvas>
+  </div>
+
+  <div class="controls">
+    <div class="slider-row">
+      <span class="slider-label"><em>k</em></span>
+      <input type="range" id="kSlider" min="0" max="4" step="0.001" value="1">
+      <span class="k-display" id="kDisplay">k = 1.000</span>
+    </div>
+    <div class="info-row">
+      <div class="info-item">x₁ = <span id="x1Display">0.300</span></div>
+      <div class="info-item">x<sub>last</sub> = <span id="xLastDisplay">—</span></div>
+      <div class="info-item">Fixed pts: <span id="fpDisplay">—</span></div>
+    </div>
+  </div>
+
+  <div class="panel bifur-panel">
+    <div class="panel-label">Bifurcation Diagram</div>
+    <canvas id="botCanvas"></canvas>
+  </div>
+</div>
+
+<script>
+const botCanvas = document.getElementById('botCanvas');
+const bctx = botCanvas.getContext('2d');
+
+// Bifurcation diagram: x-axis is k (0–4), y-axis is iterate value (0–1)
+// We need the plot area left edge to align with the slider left edge,
+// and right edge with slider right edge. We measure this after layout.
+
+let BMARG = { top: 20, right: 0, bottom: 40, left: 0 };
+
+function computeBifurMargins() {
+  // Measure where the slider track sits within the container
+  const sliderEl = document.getElementById('kSlider');
+  const containerEl = document.querySelector('.container');
+  const botPanelEl = document.querySelector('.bifur-panel');
+
+  const sliderRect  = sliderEl.getBoundingClientRect();
+  const panelRect   = botPanelEl.getBoundingClientRect();
+
+  // Left/right margins = slider track edges relative to the panel's inner padding edge
+  // The panel has 20px padding on each side
+  const panelPad = 20;
+  BMARG.left   = Math.round(sliderRect.left  - panelRect.left  - panelPad);
+  BMARG.right  = Math.round(panelRect.right  - panelRect.left - panelPad - (sliderRect.right - panelRect.left - panelPad));
+
+  // Clamp to sane minimums so tick labels always fit
+  BMARG.left  = Math.max(BMARG.left,  44);
+  BMARG.right = Math.max(BMARG.right, 16);
+}
+
+function resizeBifur() {
+  const maxW = Math.min(680, window.innerWidth - 72);
+  // Height: y-axis 0–1, x-axis 0–4 → aspect ratio 1:4 for the plot area
+  // plot width = maxW - BMARG.left - BMARG.right
+  // We want plot height = plot width / 4
+  computeBifurMargins();
+  const plotW = maxW - BMARG.left - BMARG.right;
+  const plotH = plotW / 4;
+  botCanvas.width  = maxW;
+  botCanvas.height = Math.round(plotH + BMARG.top + BMARG.bottom);
+  drawBifur();
+}
+
+function toBifurPixel(kv, yv) {
+  const pw = botCanvas.width  - BMARG.left - BMARG.right;
+  const ph = botCanvas.height - BMARG.top  - BMARG.bottom;
+  return [
+    BMARG.left + (kv / 4) * pw,
+    BMARG.top  + (1 - yv) * ph
+  ];
+}
+
+function drawBifur() {
+  const W = botCanvas.width, H = botCanvas.height;
+  const pw = W - BMARG.left - BMARG.right;
+  const ph = H - BMARG.top  - BMARG.bottom;
+
+  bctx.clearRect(0, 0, W, H);
+
+  const TICK_PX = Math.round(W * 0.026);
+
+  // Background grid
+  bctx.strokeStyle = '#e4e8f8';
+  bctx.lineWidth = 1;
+  for (let i = 0; i <= 8; i++) {
+    const kv = i * 0.5;
+    const [gx] = toBifurPixel(kv, 0);
+    bctx.beginPath(); bctx.moveTo(gx, BMARG.top); bctx.lineTo(gx, BMARG.top + ph); bctx.stroke();
+  }
+  for (let i = 0; i <= 4; i++) {
+    const yv = i / 4;
+    const [, gy] = toBifurPixel(0, yv);
+    bctx.beginPath(); bctx.moveTo(BMARG.left, gy); bctx.lineTo(BMARG.left + pw, gy); bctx.stroke();
+  }
+
+  // Axes
+  bctx.strokeStyle = '#9098c8';
+  bctx.lineWidth = 2;
+  const [bax0, bay0] = toBifurPixel(0, 0);
+  const [bax1]       = toBifurPixel(4, 0);
+  const [, bay1]     = toBifurPixel(0, 1);
+  bctx.beginPath(); bctx.moveTo(bax0, bay0); bctx.lineTo(bax1, bay0); bctx.stroke();
+  bctx.beginPath(); bctx.moveTo(bax0, bay0); bctx.lineTo(bax0, bay1); bctx.stroke();
+
+  // Tick labels — k axis
+  bctx.fillStyle = '#6068a8';
+  bctx.font = `${TICK_PX}px "Fira Mono", monospace`;
+  bctx.textAlign = 'center';
+  for (let i = 0; i <= 8; i++) {
+    const kv = i * 0.5;
+    const [tx, ty] = toBifurPixel(kv, 0);
+    bctx.fillText(kv.toFixed(1), tx, ty + TICK_PX + 6);
+  }
+  // k axis label
+  const LABEL_PX = Math.round(W * 0.030);
+  bctx.fillStyle = '#4a52a0';
+  bctx.font = `italic bold ${LABEL_PX}px "Nunito", sans-serif`;
+  bctx.textAlign = 'center';
+  const [midKx] = toBifurPixel(2, 0);
+  bctx.fillText('k', midKx, H - 4);
+
+  // Tick labels — y axis
+  bctx.fillStyle = '#6068a8';
+  bctx.font = `${TICK_PX}px "Fira Mono", monospace`;
+  bctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const yv = i / 4;
+    const [tx, ty] = toBifurPixel(0, yv);
+    bctx.fillText(yv.toFixed(2), tx - 6, ty + TICK_PX * 0.38);
+  }
+
+  // Vertical line at current k
+  const [kvx] = toBifurPixel(k, 0);
+  bctx.strokeStyle = 'rgba(91,110,232,0.25)';
+  bctx.lineWidth = 2;
+  bctx.setLineDash([4, 3]);
+  bctx.beginPath(); bctx.moveTo(kvx, BMARG.top); bctx.lineTo(kvx, BMARG.top + ph); bctx.stroke();
+  bctx.setLineDash([]);
+
+  // Bifurcation points: for each k in a dense sweep, plot 50 iterates after warmup
+  const K_STEPS = pw * 1.5; // ~1.5 samples per pixel for density
+  for (let si = 0; si <= K_STEPS; si++) {
+    const kv = (si / K_STEPS) * 4;
+    let xi = 0.5;
+    // warm up 50
+    for (let j = 0; j < 50; j++) xi = kv * xi * (1 - xi);
+    // plot 50
+    for (let j = 0; j < 50; j++) {
+      xi = kv * xi * (1 - xi);
+      if (xi < 0 || xi > 1) break;
+      const [px, py] = toBifurPixel(kv, xi);
+      bctx.fillStyle = 'rgba(91,110,232,0.55)';
+      bctx.fillRect(px, py, 1.2, 1.2);
+    }
+  }
+
+  // Highlight current k's iterates in accent colour
+  let xi2 = x1;
+  for (let j = 0; j < 50; j++) xi2 = k * xi2 * (1 - xi2);
+  for (let j = 0; j < 50; j++) {
+    xi2 = k * xi2 * (1 - xi2);
+    if (xi2 < 0 || xi2 > 1) break;
+    const [px, py] = toBifurPixel(k, xi2);
+    bctx.fillStyle = '#e8507a';
+    bctx.beginPath(); bctx.arc(px, py, 2.5, 0, Math.PI * 2); bctx.fill();
+  }
+}
+
+const canvas = document.getElementById('topCanvas');
+const ctx = canvas.getContext('2d');
+const kSlider = document.getElementById('kSlider');
+const kDisplay = document.getElementById('kDisplay');
+const x1Display = document.getElementById('x1Display');
+const xLastDisplay = document.getElementById('xLastDisplay');
+const fpDisplay = document.getElementById('fpDisplay');
+
+const MARGIN = { top: 36, right: 24, bottom: 52, left: 60 };
+
+let k = 1.0;
+let x1 = 0.3;
+let dragging = false;
+
+function nIter() { return k > 2.75 ? 25 : 10; }
+
+function resize() {
+  const maxW = Math.min(680, window.innerWidth - 72);
+  canvas.width = maxW;
+  canvas.height = maxW;
+  resizeBifur();
+  draw();
+}
+
+function toPixel(x, y) {
+  const pw = canvas.width - MARGIN.left - MARGIN.right;
+  const ph = canvas.height - MARGIN.top - MARGIN.bottom;
+  return [
+    MARGIN.left + x * pw,
+    MARGIN.top + (1 - y) * ph
+  ];
+}
+
+function fromPixelX(px) {
+  const pw = canvas.width - MARGIN.left - MARGIN.right;
+  return (px - MARGIN.left) / pw;
+}
+
+function f(x) { return k * x * (1 - x); }
+
+function draw() {
+  const N = nIter();
+  const W = canvas.width, H = canvas.height;
+  const pw = W - MARGIN.left - MARGIN.right;
+  const ph = H - MARGIN.top - MARGIN.bottom;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Font sizes derived from canvas pixel dimensions — not CSS, so never overridden
+  const TICK_PX   = Math.round(W * 0.026);  // ~17px at 660px canvas
+  const LABEL_PX  = Math.round(W * 0.032);  // ~21px
+  const CURVE_PX  = Math.round(W * 0.032);
+  const X1_PX     = Math.round(W * 0.034);
+
+  // ---- Background grid ----
+  ctx.strokeStyle = '#e4e8f8';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10;
+    const [gx] = toPixel(t, 0);
+    const [, gy] = toPixel(0, t);
+    ctx.beginPath(); ctx.moveTo(gx, MARGIN.top); ctx.lineTo(gx, MARGIN.top + ph); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(MARGIN.left, gy); ctx.lineTo(MARGIN.left + pw, gy); ctx.stroke();
+  }
+
+  // ---- Axes ----
+  ctx.strokeStyle = '#9098c8';
+  ctx.lineWidth = 2;
+  const [ax0, ay0] = toPixel(0, 0);
+  const [ax1]      = toPixel(1, 0);
+  const [, ay1]    = toPixel(0, 1);
+  ctx.beginPath(); ctx.moveTo(ax0, ay0); ctx.lineTo(ax1, ay0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ax0, ay0); ctx.lineTo(ax0, ay1); ctx.stroke();
+
+  // ---- Tick labels ----
+  ctx.fillStyle = '#6068a8';
+  ctx.font = `${TICK_PX}px "Fira Mono", monospace`;
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= 4; i++) {
+    const t = i / 4;
+    const [tx, ty] = toPixel(t, 0);
+    ctx.fillText(t.toFixed(2), tx, ty + TICK_PX + 8);
+  }
+  ctx.textAlign = 'right';
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 4;
+    const [tx, ty] = toPixel(0, t);
+    ctx.fillText(t.toFixed(2), tx - 8, ty + TICK_PX * 0.38);
+  }
+
+
+
+  // ---- y = x line ----
+  ctx.beginPath();
+  ctx.strokeStyle = '#7b9cf0';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([7, 5]);
+  ctx.moveTo(...toPixel(0, 0));
+  ctx.lineTo(...toPixel(1, 1));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // ---- y = kx(1-x) curve ----
+  ctx.beginPath();
+  ctx.strokeStyle = '#e8507a';
+  ctx.lineWidth = 2.8;
+  for (let i = 0; i <= 300; i++) {
+    const x = i / 300;
+    const y = f(x);
+    const [px, py] = toPixel(x, Math.min(1.05, Math.max(-0.05, y)));
+    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // ---- Curve labels ----
+  ctx.font = `italic bold ${CURVE_PX}px "Nunito", sans-serif`;
+
+  const [clx, cly] = toPixel(0.10, 0.90);
+  ctx.fillStyle = '#e8507a';
+  ctx.textAlign = 'left';
+  ctx.fillText('y = kx(1−x)', clx, cly);
+
+  const [dlx, dly] = toPixel(0.79, 0.87);
+  ctx.fillStyle = '#5578e8';
+  ctx.fillText('y = x', dlx, dly);
+
+  // ---- Cobweb ----
+  const iterates = [x1];
+  let xi = x1;
+  for (let i = 0; i < N; i++) { xi = f(xi); iterates.push(xi); }
+
+  ctx.strokeStyle = '#18b86e';
+  ctx.lineWidth = 1.9;
+  ctx.globalAlpha = 0.80;
+  ctx.beginPath();
+  ctx.moveTo(...toPixel(x1, 0));
+  ctx.lineTo(...toPixel(x1, iterates[1]));
+  for (let i = 1; i < N; i++) {
+    ctx.lineTo(...toPixel(iterates[i], iterates[i]));
+    ctx.lineTo(...toPixel(iterates[i], iterates[i + 1]));
+  }
+  ctx.lineTo(...toPixel(iterates[N], iterates[N]));
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // Dots along x-axis
+  for (let i = 1; i <= N; i++) {
+    const [dotX, dotY] = toPixel(iterates[i], 0);
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, 3, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(24, 184, 110, ${Math.max(0.12, 1 - i * (0.88 / N))})`;
+    ctx.fill();
+  }
+
+  // ---- x1 draggable handle ----
+  const [dpx, dpy] = toPixel(x1, 0);
+  ctx.beginPath();
+  ctx.arc(dpx, dpy, 12, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 200, 30, 0.22)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(dpx, dpy, 8, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffcc1e';
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#9a6800';
+  ctx.font = `bold italic ${X1_PX}px "Nunito", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('x₁', dpx, dpy + X1_PX + 14);
+
+  // ---- Info displays ----
+  x1Display.textContent = x1.toFixed(3);
+  xLastDisplay.textContent = iterates[N].toFixed(4);
+  const fp2 = (k - 1) / k;
+  fpDisplay.textContent = k > 1 ? `0, ${fp2.toFixed(3)}` : '0';
+}
+
+// ---- Interaction ----
+function getCanvasX(e) {
+  const rect = canvas.getBoundingClientRect();
+  return (e.clientX - rect.left) * (canvas.width / rect.width);
+}
+function hitTestX1(px) {
+  const [dpx] = toPixel(x1, 0);
+  return Math.abs(px - dpx) < 18;
+}
+
+canvas.addEventListener('mousedown', e => { if (hitTestX1(getCanvasX(e))) dragging = true; });
+canvas.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  x1 = Math.max(0.001, Math.min(0.999, fromPixelX(getCanvasX(e))));
+  draw();
+  drawBifur();
+});
+canvas.addEventListener('mouseup',    () => { dragging = false; });
+canvas.addEventListener('mouseleave', () => { dragging = false; });
+
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (hitTestX1(getCanvasX(e.touches[0]))) dragging = true;
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!dragging) return;
+  x1 = Math.max(0.001, Math.min(0.999, fromPixelX(getCanvasX(e.touches[0]))));
+  draw();
+  drawBifur();
+}, { passive: false });
+canvas.addEventListener('touchend', () => { dragging = false; });
+
+kSlider.addEventListener('input', () => {
+  k = parseFloat(kSlider.value);
+  kDisplay.textContent = `k = ${k.toFixed(3)}`;
+  draw();
+  drawBifur();
+});
+
+window.addEventListener('resize', () => { resize(); });
+// Defer first render so browser has completed layout (slider dimensions are correct)
+setTimeout(() => { resize(); }, 50);
+</script>
+</body>
+</html>

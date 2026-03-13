@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trig Integrals — Flip Cards</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['\\(','\\)']],
+      displayMath: [['\\[','\\]']]
+    },
+    options: { skipHtmlTags: ['script','noscript','style','textarea'] },
+    startup: { typeset: false }
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" id="MathJax-script" async></script>
+<style>
+  :root {
+    --bg: #1a1d2e;
+    --surface: #232640;
+    --chalk: #f0ece2;
+    --chalk-dim: #b8b4a8;
+    --r1: #e8975a;
+    --r2: #5ab8e8;
+    --r3: #7de89a;
+    --r4: #d47de8;
+    --flip-dur: 0.55s;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(90,184,232,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 90%, rgba(212,125,232,0.07) 0%, transparent 60%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1.5rem 4rem;
+    font-family: 'Libre Baskerville', Georgia, serif;
+  }
+
+  header { text-align: center; margin-bottom: 3rem; }
+
+  header h1 {
+    font-size: clamp(1.6rem, 4vw, 2.5rem);
+    font-weight: 700;
+    color: var(--chalk);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  header h1 span { color: var(--r1); }
+
+  header p {
+    margin-top: 0.75rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--chalk-dim);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .row-label {
+    width: 100%;
+    max-width: 900px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+    padding-left: 0.25rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+    width: 100%;
+    max-width: 900px;
+    margin-bottom: 0.5rem;
+  }
+
+  .card-wrap {
+    perspective: 1000px;
+    height: 160px;
+    cursor: pointer;
+  }
+
+  .card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform var(--flip-dur) cubic-bezier(0.45, 0.05, 0.55, 0.95);
+    border-radius: 12px;
+  }
+
+  .card-wrap:hover .card:not(.flipped) {
+    transform: rotateY(8deg) scale(1.02);
+  }
+
+  .card.flipped { transform: rotateY(180deg); }
+
+  .face {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    border: 1.5px solid rgba(255,255,255,0.07);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.35);
+  }
+
+  .face.front { background: var(--surface); }
+  .face.back  { transform: rotateY(180deg); background: var(--surface); }
+
+  .face::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .row-1 .face { border-color: rgba(232,151,90,0.2); }
+  .row-1 .face::before { background: var(--r1); }
+  .row-1 .face.back { background: color-mix(in srgb, var(--r1) 12%, var(--surface)); }
+
+  .row-2 .face { border-color: rgba(90,184,232,0.2); }
+  .row-2 .face::before { background: var(--r2); }
+  .row-2 .face.back { background: color-mix(in srgb, var(--r2) 12%, var(--surface)); }
+
+  .row-3 .face { border-color: rgba(125,232,154,0.2); }
+  .row-3 .face::before { background: var(--r3); }
+  .row-3 .face.back { background: color-mix(in srgb, var(--r3) 12%, var(--surface)); }
+
+  .row-4 .face { border-color: rgba(212,125,232,0.2); }
+  .row-4 .face::before { background: var(--r4); }
+  .row-4 .face.back { background: color-mix(in srgb, var(--r4) 12%, var(--surface)); }
+
+  .q-label, .a-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--chalk-dim);
+    margin-bottom: 0.55rem;
+    align-self: flex-start;
+  }
+
+  /* MathJax output sits inside .math; colour is inherited */
+  .math {
+    color: var(--chalk);
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .row-1 .face.back .math { color: var(--r1); }
+  .row-2 .face.back .math { color: var(--r2); }
+  .row-3 .face.back .math { color: var(--r3); }
+  .row-4 .face.back .math { color: var(--r4); }
+
+  /* Make MathJax SVG/CHTML inherit the parent colour */
+  .math mjx-container { color: inherit; }
+
+  .hint {
+    position: absolute;
+    bottom: 10px; right: 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--chalk-dim);
+    opacity: 0.5;
+  }
+
+  .section-gap { margin-top: 1.5rem; }
+
+  .reset-btn {
+    margin-top: 2.5rem;
+    padding: 0.65rem 2rem;
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.15);
+    border-radius: 8px;
+    color: var(--chalk-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .reset-btn:hover {
+    border-color: var(--chalk);
+    color: var(--chalk);
+    background: rgba(255,255,255,0.04);
+  }
+
+  @media (max-width: 600px) {
+    .card-wrap { height: 150px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Trig <span>Integrals</span></h1>
+  <p>Click a card to reveal the answer — click again to hide it</p>
+</header>
+
+<div class="row-label" style="color: var(--r1);">Row 1 — Basic trig</div>
+<div class="grid" id="row1"></div>
+
+<div class="row-label section-gap" style="color: var(--r2);">Row 2 — Reciprocal trig</div>
+<div class="grid" id="row2"></div>
+
+<div class="row-label section-gap" style="color: var(--r3);">Row 3 — Squared trig</div>
+<div class="grid" id="row3"></div>
+
+<div class="row-label section-gap" style="color: var(--r4);">Row 4 — Squared reciprocal trig</div>
+<div class="grid" id="row4"></div>
+
+<button class="reset-btn" onclick="resetAll()">&#8635; &nbsp;Reset all cards</button>
+
+<script>
+  const rows = [
+    {
+      id: 'row1', cls: 'row-1',
+      cards: [
+        ['\\(\\displaystyle\\int \\sin x\\,\\mathrm{d}x\\)',   '\\(-\\cos x + C\\)'],
+        ['\\(\\displaystyle\\int \\cos x\\,\\mathrm{d}x\\)',   '\\(\\sin x + C\\)'],
+        ['\\(\\displaystyle\\int \\tan x\\,\\mathrm{d}x\\)',   '\\(\\ln|{\\sec x}| + C\\)'],
+      ]
+    },
+    {
+      id: 'row2', cls: 'row-2',
+      cards: [
+        ['\\(\\displaystyle\\int \\csc x\\,\\mathrm{d}x\\)',   '\\(\\ln|{\\csc x - \\cot x}| + C\\)'],
+        ['\\(\\displaystyle\\int \\sec x\\,\\mathrm{d}x\\)',   '\\(\\ln|{\\sec x + \\tan x}| + C\\)'],
+        ['\\(\\displaystyle\\int \\cot x\\,\\mathrm{d}x\\)',   '\\(\\ln|{\\sin x}| + C\\)'],
+      ]
+    },
+    {
+      id: 'row3', cls: 'row-3',
+      cards: [
+        ['\\(\\displaystyle\\int \\sin^2 x\\,\\mathrm{d}x\\)', '\\(\\dfrac{x}{2} - \\dfrac{\\sin 2x}{4} + C\\)'],
+        ['\\(\\displaystyle\\int \\cos^2 x\\,\\mathrm{d}x\\)', '\\(\\dfrac{x}{2} + \\dfrac{\\sin 2x}{4} + C\\)'],
+        ['\\(\\displaystyle\\int \\tan^2 x\\,\\mathrm{d}x\\)', '\\(\\tan x - x + C\\)'],
+      ]
+    },
+    {
+      id: 'row4', cls: 'row-4',
+      cards: [
+        ['\\(\\displaystyle\\int \\csc^2 x\\,\\mathrm{d}x\\)', '\\(-\\cot x + C\\)'],
+        ['\\(\\displaystyle\\int \\sec^2 x\\,\\mathrm{d}x\\)', '\\(\\tan x + C\\)'],
+        ['\\(\\displaystyle\\int \\cot^2 x\\,\\mathrm{d}x\\)', '\\(-\\cot x - x + C\\)'],
+      ]
+    },
+  ];
+
+  // Build all cards into the DOM first
+  rows.forEach(row => {
+    const container = document.getElementById(row.id);
+    row.cards.forEach(([q, a]) => {
+      const wrap = document.createElement('div');
+      wrap.className = `card-wrap ${row.cls}`;
+      wrap.innerHTML = `
+        <div class="card">
+          <div class="face front">
+            <div class="q-label">Integrate</div>
+            <div class="math">${q}</div>
+            <div class="hint">tap to reveal</div>
+          </div>
+          <div class="face back">
+            <div class="a-label">Answer</div>
+            <div class="math">${a}</div>
+            <div class="hint">tap to hide</div>
+          </div>
+        </div>`;
+      wrap.addEventListener('click', () => {
+        wrap.querySelector('.card').classList.toggle('flipped');
+      });
+      container.appendChild(wrap);
+    });
+  });
+
+  // Typeset once all cards are in the DOM, after MathJax is ready
+  window.addEventListener('load', () => {
+    if (window.MathJax && MathJax.typesetPromise) {
+      MathJax.typesetPromise();
+    }
+  });
+
+  function resetAll() {
+    document.querySelectorAll('.card.flipped').forEach(c => c.classList.remove('flipped'));
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hypothesis Test for the Mean</title>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --ink-light: #4a4a6a;
+    --paper: #f8f6f0;
+    --paper-warm: #f0ede4;
+    --rule: #d4cfc4;
+    --accent: #2d6a4f;
+    --accent-light: #52b788;
+    --accent-faint: #d8f3dc;
+    --error: #9b2335;
+    --error-faint: #fde8ea;
+    --locked: #b8b4aa;
+    --locked-bg: #eeeae2;
+    --gold: #b5860d;
+    --gold-faint: #fef9e7;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    padding: 0 0 80px;
+  }
+
+  /* Header */
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 20px 40px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    border-bottom: 3px solid var(--accent);
+  }
+  header h1 {
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  header span {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 300;
+    color: var(--accent-light);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Main container */
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  /* Question card */
+  .question-card {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 4px;
+    padding: 28px 32px;
+    margin-bottom: 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  .question-card::before {
+    content: 'Q';
+    position: absolute;
+    right: 24px;
+    top: 12px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 5rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.05);
+    line-height: 1;
+    pointer-events: none;
+  }
+  .question-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent-light);
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+  .question-text {
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.2rem;
+    line-height: 1.7;
+    font-weight: 300;
+    font-style: italic;
+  }
+
+  /* Section */
+  .section {
+    background: white;
+    border: 1.5px solid var(--rule);
+    border-radius: 4px;
+    margin-bottom: 16px;
+    transition: all 0.3s ease;
+    overflow: hidden;
+  }
+  .section.locked {
+    background: var(--locked-bg);
+    border-color: var(--rule);
+    opacity: 0.7;
+  }
+  .section.complete {
+    border-color: var(--accent-light);
+    background: white;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper-warm);
+  }
+  .section.locked .section-header { background: var(--locked-bg); }
+  .section.complete .section-header { background: var(--accent-faint); border-bottom-color: var(--accent-light); }
+
+  .section-number {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .section.locked .section-number { background: var(--locked); }
+  .section.complete .section-number { background: var(--accent); }
+
+  .section-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 500;
+    color: var(--ink-light);
+  }
+  .section-title #xbar-title { text-transform: none; }
+  .section.complete .section-title { color: var(--accent); }
+
+  .section-status {
+    margin-left: auto;
+    font-size: 1rem;
+  }
+
+  .section-body {
+    padding: 20px 24px;
+  }
+  .section.locked .section-body {
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Math rows */
+  .math-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .math-row:last-child { margin-bottom: 0; }
+
+  .math-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .math-label .sym { font-style: italic; }
+
+  /* Inputs */
+  .gap {
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+  }
+
+  input.blank::-webkit-inner-spin-button,
+  input.blank::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input.blank[type=number] { -moz-appearance: textfield; }
+
+  input.blank {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    border: none;
+    border-bottom: 2px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    padding: 2px 6px;
+    width: 80px;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input.blank:focus { border-bottom-color: var(--accent); }
+  input.blank.correct { border-bottom-color: var(--accent); color: var(--accent); }
+  input.blank.incorrect { border-bottom-color: var(--error); color: var(--error); }
+  input.blank.wide { width: 120px; }
+  input.blank.narrow { width: 60px; }
+  input.blank:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  select.dropdown {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    border: none;
+    border-bottom: 2px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    padding: 2px 4px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 18px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%231a1a2e'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 2px center;
+  }
+  select.dropdown:focus { border-bottom-color: var(--accent); }
+  select.dropdown.correct { border-bottom-color: var(--accent); color: var(--accent); }
+  select.dropdown.incorrect { border-bottom-color: var(--error); color: var(--error); }
+  select.dropdown:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Feedback */
+  .feedback {
+    font-size: 0.75rem;
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 3px;
+    display: none;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: var(--accent-faint); color: var(--accent); }
+  .feedback.err { background: var(--error-faint); color: var(--error); }
+
+  /* Check button */
+  .check-btn {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 8px 20px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 3px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .check-btn:hover { background: var(--accent); }
+  .check-btn:disabled { background: var(--locked); cursor: not-allowed; }
+
+  /* Fraction */
+  .fraction {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 2px;
+  }
+  .fraction .numerator, .fraction .denominator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 3px;
+  }
+  .fraction .frac-line {
+    width: 100%;
+    height: 1.5px;
+    background: var(--ink);
+    margin: 1px 0;
+  }
+
+  /* Canvas / sketch */
+  .sketch-wrapper {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  canvas {
+    display: block;
+    margin: 0 auto;
+  }
+
+  .cv-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: var(--rule);
+    margin: 16px 0;
+  }
+
+  /* Complete banner */
+  .complete-banner {
+    display: none;
+    background: var(--accent);
+    color: white;
+    text-align: center;
+    padding: 24px;
+    border-radius: 4px;
+    margin-top: 24px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.3rem;
+    font-style: italic;
+  }
+  .complete-banner.show { display: block; }
+
+  /* Reset button */
+  .reset-btn {
+    display: block;
+    margin: 20px auto 0;
+    padding: 10px 28px;
+    background: transparent;
+    color: var(--ink);
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover { background: var(--ink); color: white; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Hypothesis Test for the Mean</h1>
+  <span>Normal Distribution</span>
+</header>
+
+<div class="container">
+
+  <!-- Question -->
+  <div class="question-card">
+    <div class="question-label" style="display:flex; align-items:center; justify-content:space-between;">
+      <span>Question</span>
+      <select id="question-select" style="
+        background: transparent;
+        border: 1px solid rgba(255,255,255,0.3);
+        border-radius: 3px;
+        color: var(--accent-light);
+        font-family: 'DM Sans', sans-serif;
+        font-size: 0.7rem;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        padding: 3px 20px 3px 8px;
+        cursor: pointer;
+        outline: none;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2352b788'/%3E%3C/svg%3E&quot;);
+        background-repeat: no-repeat;
+        background-position: right 4px center;
+      "></select>
+    </div>
+    <div class="question-text" id="question-text"></div>
+  </div>
+
+  <!-- Section 1: Hypotheses -->
+  <div class="section" id="sec-1">
+    <div class="section-header">
+      <div class="section-number">1</div>
+      <div class="section-title">State the Hypotheses</div>
+      <div class="section-status" id="status-1"></div>
+    </div>
+    <div class="section-body">
+      <div class="math-row">
+        <span class="math-label">H<sub>0</sub> : μ =</span>
+        <div class="gap">
+          <input class="blank narrow" id="h0-val" type="number" placeholder="?">
+        </div>
+      </div>
+      <div class="math-row">
+        <span class="math-label">H<sub>1</sub> : μ</span>
+        <select class="dropdown" id="h1-ineq">
+          <option value=""></option>
+          <option value="<">&lt;</option>
+          <option value=">">&gt;</option>
+          <option value="≠">≠</option>
+        </select>
+        <div class="gap">
+          <input class="blank narrow" id="h1-val" type="number" placeholder="?">
+        </div>
+      </div>
+      <div class="feedback" id="fb-1"></div>
+      <button class="check-btn" onclick="checkSection(1)">Check</button>
+    </div>
+  </div>
+
+  <!-- Section 2: Sample info -->
+  <div class="section locked" id="sec-2">
+    <div class="section-header">
+      <div class="section-number">2</div>
+      <div class="section-title">Sample Information</div>
+      <div class="section-status" id="status-2"></div>
+    </div>
+    <div class="section-body">
+      <div class="math-row">
+        <span class="math-label"><span class="sym">n</span> =</span>
+        <input class="blank narrow" id="n-val" type="number" placeholder="?">
+      </div>
+      <div class="math-row">
+        <span class="math-label">Significance level =</span>
+        <input class="blank narrow" id="alpha-val" type="number" placeholder="?">
+        <span class="math-label">%</span>
+      </div>
+      <div class="feedback" id="fb-2"></div>
+      <button class="check-btn" onclick="checkSection(2)">Check</button>
+    </div>
+  </div>
+
+  <!-- Section 3: Distribution of X-bar -->
+  <div class="section locked" id="sec-3">
+    <div class="section-header">
+      <div class="section-number">3</div>
+      <div class="section-title">Distribution of the Sample Mean &mdash; <span id="xbar-title"></span></div>
+      <div class="section-status" id="status-3"></div>
+    </div>
+    <div class="section-body">
+      <div class="math-row" style="align-items:center; gap:6px;">
+        <span class="math-label"><span id="xbar-dist-label"></span> ~ N</span>
+        <span class="math-label">(</span>
+        <input class="blank narrow" id="dist-mu" type="number" placeholder="μ">
+        <span class="math-label">,</span>
+        <div class="fraction">
+          <div class="numerator"><input class="blank narrow" id="dist-sigma2" type="number" placeholder="σ²" style="width:52px;"></div>
+          <div class="frac-line"></div>
+          <div class="denominator"><input class="blank narrow" id="dist-n" type="number" placeholder="n" style="width:52px;"></div>
+        </div>
+        <span class="math-label">)</span>
+      </div>
+      <div class="feedback" id="fb-3"></div>
+      <button class="check-btn" onclick="checkSection(3)">Check</button>
+    </div>
+  </div>
+
+  <!-- Section 4: Sketch and critical value -->
+  <div class="section locked" id="sec-4">
+    <div class="section-header">
+      <div class="section-number">4</div>
+      <div class="section-title">Critical Region</div>
+      <div class="section-status" id="status-4"></div>
+    </div>
+    <div class="section-body">
+      <div class="sketch-wrapper">
+        <canvas id="dist-canvas" width="500" height="210"></canvas>
+      </div>
+      <!-- Single CV (one-tailed) -->
+      <div class="cv-row" id="cv-row-single">
+        <span class="math-label">Critical value:</span>
+        <input class="blank" id="cv-val" type="number" step="any">
+        <span class="math-label" style="color:var(--ink-light); font-size:0.75rem;">(3 s.f.)</span>
+      </div>
+      <!-- Two CVs (two-tailed) -->
+      <div class="cv-row" id="cv-row-two" style="display:none;">
+        <span class="math-label">Critical values:</span>
+        <input class="blank" id="cv-val-lo" type="number" step="any">
+        <span class="math-label">and</span>
+        <input class="blank" id="cv-val-hi" type="number" step="any">
+        <span class="math-label" style="color:var(--ink-light); font-size:0.75rem;">(3 s.f.)</span>
+      </div>
+      <div class="feedback" id="fb-4"></div>
+      <button class="check-btn" onclick="checkSection(4)">Check</button>
+    </div>
+  </div>
+
+  <!-- Section 5: Decision -->
+  <div class="section locked" id="sec-5">
+    <div class="section-header">
+      <div class="section-number">5</div>
+      <div class="section-title">Decision</div>
+      <div class="section-status" id="status-5"></div>
+    </div>
+    <div class="section-body">
+      <div class="math-row" style="flex-wrap:wrap; gap:8px; align-items:center;">
+        <span class="math-label" id="xbar-display" style="font-style:italic;"></span>
+        <select class="dropdown" id="decision-drop">
+          <option value="">— select —</option>
+          <option value="in">is in</option>
+          <option value="out">is not in</option>
+        </select>
+        <span class="math-label">the critical region.</span>
+      </div>
+      <div class="feedback" id="fb-5"></div>
+      <button class="check-btn" onclick="checkSection(5)">Check</button>
+    </div>
+  </div>
+
+  <!-- Section 6: Conclusion -->
+  <div class="section locked" id="sec-6">
+    <div class="section-header">
+      <div class="section-number">6</div>
+      <div class="section-title">Conclusion</div>
+      <div class="section-status" id="status-6"></div>
+    </div>
+    <div class="section-body">
+      <div class="math-row" style="flex-wrap:wrap; gap:8px; align-items:center;">
+        <select class="dropdown" id="reject-drop">
+          <option value="">— select —</option>
+          <option value="reject">Reject</option>
+          <option value="do not reject">Do not reject</option>
+        </select>
+        <span class="math-label">H<sub>0</sub>.</span>
+      </div>
+      <div class="math-row" style="flex-wrap:wrap; gap:8px; align-items:center;" id="conclusion-row">
+        <!-- populated dynamically based on question conclusionType -->
+      </div>
+      <div class="feedback" id="fb-6"></div>
+      <button class="check-btn" onclick="checkSection(6)">Check</button>
+    </div>
+  </div>
+
+  <!-- Complete banner -->
+  <div class="complete-banner" id="complete-banner">
+    ✓ Excellent work — hypothesis test complete!
+  </div>
+
+  <button class="reset-btn" onclick="resetAll()">Start Again</button>
+
+</div>
+
+<script>
+  // Prevent arrow keys from changing number input values
+  document.addEventListener('keydown', function(e) {
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.matches('input[type=number]')) {
+      e.preventDefault();
+    }
+  });
+
+  // ─── Question bank ─────────────────────────────────────────────────────
+  const QUESTIONS = [
+    {
+      id: 1,
+      text: "A machine should fill bottles with a mean of 500 ml and standard deviation 8 ml. However, a technician believes the machine is not putting sufficient water into the bottles. She takes a sample of 20 bottles and calculates them to have a mean of 496 ml. Test at the 5% significance level whether or not her belief is supported.",
+      mu0: 500,
+      sigma2: 64,
+      n: 20,
+      xbar: 496,
+      alpha: 0.05,
+      alphaPct: 5,
+      tail: "lower",
+      h1Inequality: "<",
+      sigmaHint: "σ = 8",
+      conclusionType: "belief",
+      conclusionTail: "the technician\'s belief."
+    },
+    {
+      id: 2,
+      text: "A coffee machine is calibrated to dispense a mean of 250 ml per cup with a variance of 36 ml². A quality inspector takes a sample of 15 cups and finds a mean volume of 253.5 ml. Test at the 5% significance level whether the machine is correctly calibrated.",
+      mu0: 250,
+      sigma2: 36,
+      n: 15,
+      xbar: 253.5,
+      alpha: 0.05,
+      alphaPct: 5,
+      tail: "two",
+      h1Inequality: "≠",
+      sigmaHint: "σ² = 36",
+      conclusionType: "calibration",
+      conclusionTail: "correctly calibrated."
+    }
+  ];
+
+  // ─── Section unlock state ──────────────────────────────────────────────
+  const sectionState = {1:"active", 2:"locked", 3:"locked", 4:"locked", 5:"locked", 6:"locked"};
+
+  // ─── Active question index ─────────────────────────────────────────────
+  let currentIndex = 0;
+  let Q, CVs, isInCR, rejectH0;
+
+  function loadQuestion(index) {
+    Q = QUESTIONS[index];
+    CVs     = computeCriticalValues(Q);
+    isInCR  = inCriticalRegion(Q.xbar, Q.tail, CVs);
+    rejectH0 = isInCR;
+
+    document.getElementById("question-text").textContent  = Q.text;
+    document.getElementById("xbar-display").innerHTML     = xbarSVG() + " = " + Q.xbar;
+    document.getElementById("xbar-dist-label").innerHTML  = xbarSVG(14, true);
+    document.getElementById("xbar-title").innerHTML       = xbarSVG(14, true) + " ~ N(μ, σ²/n)";
+    buildConclusionRow(Q);
+    setupCVInputs(Q);
+    resetAll();
+  }
+
+  // Populate dropdown from question bank
+  const sel = document.getElementById("question-select");
+  QUESTIONS.forEach((q, i) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = "Q" + q.id;
+    sel.appendChild(opt);
+  });
+  sel.addEventListener("change", function() {
+    currentIndex = parseInt(this.value);
+    loadQuestion(currentIndex);
+  });
+
+  // Initial load
+  loadQuestion(0);
+  function probitApprox(p) {
+    const a = [2.515517, 0.802853, 0.010328];
+    const b = [1.432788, 0.189269, 0.001308];
+    function t(pp) { return Math.sqrt(-2 * Math.log(pp)); }
+    if (p <= 0 || p >= 1) return NaN;
+    if (p < 0.5) {
+      const tt = t(p);
+      return -(tt - (a[0] + a[1]*tt + a[2]*tt*tt) / (1 + b[0]*tt + b[1]*tt*tt + b[2]*tt*tt*tt));
+    } else {
+      const tt = t(1 - p);
+      return (tt - (a[0] + a[1]*tt + a[2]*tt*tt) / (1 + b[0]*tt + b[1]*tt*tt + b[2]*tt*tt*tt));
+    }
+  }
+
+  // ─── Compute critical value(s) ─────────────────────────────────────────
+  function computeCriticalValues(q) {
+    const se = Math.sqrt(q.sigma2 / q.n);
+    if (q.tail === "lower") {
+      const z = -probitApprox(q.alpha);
+      return { lo: q.mu0 - z * se, hi: null };
+    } else if (q.tail === "upper") {
+      const z = -probitApprox(1 - q.alpha);
+      return { lo: null, hi: q.mu0 + z * se };
+    } else {
+      const z = -probitApprox(q.alpha / 2);
+      return { lo: q.mu0 - z * se, hi: q.mu0 + z * se };
+    }
+  }
+
+  function inCriticalRegion(xbar, tail, cvs) {
+    if (tail === "lower") return xbar < cvs.lo;
+    if (tail === "upper") return xbar > cvs.hi;
+    return xbar < cvs.lo || xbar > cvs.hi;
+  }
+
+  // ─── Build conclusion row HTML dynamically ─────────────────────────────
+  function buildConclusionRow(q) {
+    const row = document.getElementById("conclusion-row");
+    if (q.conclusionType === "belief") {
+      row.innerHTML = `
+        <span class="math-label">The evidence</span>
+        <select class="dropdown" id="conclusion-drop">
+          <option value="">— select —</option>
+          <option value="supports">supports</option>
+          <option value="does not support">does not support</option>
+        </select>
+        <span class="math-label">${q.conclusionTail}</span>`;
+    } else {
+      row.innerHTML = `
+        <span class="math-label">The evidence suggests the machine</span>
+        <select class="dropdown" id="conclusion-drop">
+          <option value="">— select —</option>
+          <option value="is">is</option>
+          <option value="is not">is not</option>
+        </select>
+        <span class="math-label">${q.conclusionTail}</span>`;
+    }
+  }
+
+  function setupCVInputs(q) {
+    if (q.tail === "two") {
+      document.getElementById("cv-row-single").style.display = "none";
+      document.getElementById("cv-row-two").style.display   = "";
+    } else {
+      document.getElementById("cv-row-single").style.display = "";
+      document.getElementById("cv-row-two").style.display   = "none";
+    }
+  }
+
+  // ─── X-bar SVG helper ──────────────────────────────────────────────────
+  function xbarSVG(fontSize, capital) {
+    const fs = fontSize || 14;
+    const letter = capital ? "X" : "x";
+    const w = capital ? fs * 0.85 : fs * 0.7;
+    const h = fs * 1.2;
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="vertical-align: -${fs * 0.18}px; overflow:visible;" xmlns="http://www.w3.org/2000/svg">
+      <text x="${w/2}" y="${h*0.88}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="${fs}" fill="currentColor" font-style="italic">${letter}</text>
+      <line x1="1" y1="${h*0.08}" x2="${w-1}" y2="${h*0.08}" stroke="currentColor" stroke-width="1.2"/>
+    </svg>`;
+  }
+
+  function unlockSection(n) {
+    sectionState[n] = "active";
+    const sec = document.getElementById("sec-" + n);
+    sec.classList.remove("locked");
+    sec.querySelectorAll("input, select, button").forEach(el => el.disabled = false);
+  }
+
+  [2,3,4,5,6].forEach(n => {
+    document.getElementById("sec-" + n)
+      .querySelectorAll("input, select, button")
+      .forEach(el => el.disabled = true);
+  });
+
+  // ─── Helpers ───────────────────────────────────────────────────────────
+  function setFeedback(n, msg, isOk) {
+    const fb = document.getElementById("fb-" + n);
+    fb.textContent = msg;
+    fb.className = "feedback show " + (isOk ? "ok" : "err");
+  }
+
+  function markField(el, correct) {
+    el.classList.remove("correct", "incorrect");
+    el.classList.add(correct ? "correct" : "incorrect");
+  }
+
+  function to3sf(x) { return parseFloat(x.toPrecision(3)); }
+
+  function checkTo3sf(student, correct) {
+    return Math.abs(to3sf(parseFloat(student)) - to3sf(correct)) < 1e-9;
+  }
+
+  function markComplete(n) {
+    sectionState[n] = "complete";
+    const sec = document.getElementById("sec-" + n);
+    sec.classList.add("complete");
+    document.getElementById("status-" + n).textContent = "✓";
+    sec.querySelectorAll("input, select").forEach(el => el.disabled = true);
+    sec.querySelectorAll("button.check-btn").forEach(el => el.style.display = "none");
+  }
+
+  // ─── Section checkers ──────────────────────────────────────────────────
+  function checkSection(n) {
+    if (n === 1) checkHypotheses();
+    else if (n === 2) checkSampleInfo();
+    else if (n === 3) checkDistribution();
+    else if (n === 4) checkCriticalValue();
+    else if (n === 5) checkDecision();
+    else if (n === 6) checkConclusion();
+  }
+
+  function checkHypotheses() {
+    const h0v = document.getElementById("h0-val");
+    const h1i = document.getElementById("h1-ineq");
+    const h1v = document.getElementById("h1-val");
+
+    const h0Correct  = parseFloat(h0v.value) === Q.mu0;
+    const h1iCorrect = h1i.value === Q.h1Inequality;
+    const h1vCorrect = parseFloat(h1v.value) === Q.mu0;
+
+    markField(h0v, h0Correct);
+    markField(h1i, h1iCorrect);
+    markField(h1v, h1vCorrect);
+
+    if (h0Correct && h1iCorrect && h1vCorrect) {
+      setFeedback(1, "✓ Hypotheses correct.", true);
+      markComplete(1);
+      unlockSection(2);
+    } else {
+      let hint = "✗ ";
+      if (!h0Correct)      hint += "Check the value in H₀ — what does the question state as the assumed mean?";
+      else if (!h1iCorrect) hint += "Check the inequality in H₁ — what does the question suggest about the direction of change?";
+      else                  hint += "The value in H₁ should match H₀.";
+      setFeedback(1, hint, false);
+    }
+  }
+
+  function checkSampleInfo() {
+    const nv = document.getElementById("n-val");
+    const av = document.getElementById("alpha-val");
+
+    const nCorrect = parseInt(nv.value) === Q.n;
+    const aCorrect = parseFloat(av.value) === Q.alphaPct;
+
+    markField(nv, nCorrect);
+    markField(av, aCorrect);
+
+    if (nCorrect && aCorrect) {
+      setFeedback(2, "✓ Sample information correct.", true);
+      markComplete(2);
+      unlockSection(3);
+    } else {
+      let hint = "✗ ";
+      if (!nCorrect) hint += "Check the sample size — how many items were sampled?";
+      else           hint += "Check the significance level — re-read the question.";
+      setFeedback(2, hint, false);
+    }
+  }
+
+  function checkDistribution() {
+    const dmu = document.getElementById("dist-mu");
+    const ds2 = document.getElementById("dist-sigma2");
+    const dn  = document.getElementById("dist-n");
+
+    const muCorrect = parseFloat(dmu.value) === Q.mu0;
+    const s2Correct = parseFloat(ds2.value) === Q.sigma2;
+    const nCorrect  = parseInt(dn.value) === Q.n;
+
+    markField(dmu, muCorrect);
+    markField(ds2, s2Correct);
+    markField(dn, nCorrect);
+
+    if (muCorrect && s2Correct && nCorrect) {
+      setFeedback(3, "✓ Distribution correct.", true);
+      markComplete(3);
+      unlockSection(4);
+      drawCurve(false);
+    } else {
+      let hint = "✗ ";
+      if (!muCorrect)      hint += "The mean of X̄ equals the population mean μ₀.";
+      else if (!s2Correct) hint += "The numerator should be σ² (the population variance). Remember: " + Q.sigmaHint + ".";
+      else                 hint += "The denominator should be n, the sample size.";
+      setFeedback(3, hint, false);
+    }
+  }
+
+  function checkCriticalValue() {
+    if (Q.tail === "two") {
+      const eLo = document.getElementById("cv-val-lo");
+      const eHi = document.getElementById("cv-val-hi");
+      const sLo = parseFloat(eLo.value);
+      const sHi = parseFloat(eHi.value);
+
+      if (isNaN(sLo) || isNaN(sHi)) {
+        setFeedback(4, "✗ Please enter both critical values.", false);
+        return;
+      }
+
+      const bothCorrect = (checkTo3sf(sLo, CVs.lo) && checkTo3sf(sHi, CVs.hi)) ||
+                          (checkTo3sf(sLo, CVs.hi) && checkTo3sf(sHi, CVs.lo));
+
+      markField(eLo, checkTo3sf(sLo, CVs.lo) || checkTo3sf(sLo, CVs.hi));
+      markField(eHi, checkTo3sf(sHi, CVs.hi) || checkTo3sf(sHi, CVs.lo));
+
+      if (bothCorrect) {
+        setFeedback(4, "✓ Critical values correct.", true);
+        markComplete(4);
+        drawCurve(true);
+        unlockSection(5);
+      } else {
+        setFeedback(4, "✗ Not quite. Use your calculator to find the two values of x̄ that cut off the tails of X̄ ~ N(" + Q.mu0 + ", " + Q.sigma2 + "/" + Q.n + ") at the " + Q.alphaPct + "% significance level. Give both to 3 significant figures.", false);
+      }
+    } else {
+      const cv = document.getElementById("cv-val");
+      const student = parseFloat(cv.value);
+      if (isNaN(student)) {
+        setFeedback(4, "✗ Please enter a value.", false);
+        return;
+      }
+      const correctCV = Q.tail === "lower" ? CVs.lo : CVs.hi;
+      const correct = checkTo3sf(student, correctCV);
+      markField(cv, correct);
+      if (correct) {
+        setFeedback(4, "✓ Critical value correct.", true);
+        markComplete(4);
+        drawCurve(true);
+        unlockSection(5);
+      } else {
+        const tailWord = Q.tail === "lower" ? "lower" : "upper";
+        setFeedback(4, "✗ Not quite. Use your calculator to find the value of x̄ that cuts off the " + tailWord + " " + Q.alphaPct + "% tail of X̄ ~ N(" + Q.mu0 + ", " + Q.sigma2 + "/" + Q.n + "). Give your answer to 3 significant figures.", false);
+      }
+    }
+  }
+
+  function checkDecision() {
+    const dd = document.getElementById("decision-drop");
+    const correct = isInCR ? dd.value === "in" : dd.value === "out";
+    markField(dd, correct);
+    if (correct) {
+      setFeedback(5, "✓ Correct decision.", true);
+      markComplete(5);
+      unlockSection(6);
+    } else {
+      setFeedback(5, "✗ Compare x̄ = " + Q.xbar + " with your critical value(s). Is it inside the critical region?", false);
+    }
+  }
+
+  function checkConclusion() {
+    const rd = document.getElementById("reject-drop");
+    const cd = document.getElementById("conclusion-drop");
+
+    const correctReject = rejectH0 ? "reject" : "do not reject";
+    const rejectCorrect = rd.value === correctReject;
+
+    let correctConclusion;
+    if (Q.conclusionType === "belief") {
+      correctConclusion = rejectH0 ? "supports" : "does not support";
+    } else {
+      correctConclusion = rejectH0 ? "is not" : "is";
+    }
+    const conclusionCorrect = cd.value === correctConclusion;
+
+    markField(rd, rejectCorrect);
+    markField(cd, conclusionCorrect);
+
+    if (rejectCorrect && conclusionCorrect) {
+      setFeedback(6, "✓ Correct conclusion.", true);
+      markComplete(6);
+      document.getElementById("complete-banner").classList.add("show");
+    } else {
+      let hint = "✗ ";
+      if (!rejectCorrect) hint += "Check your reject/do not reject decision — does x̄ fall inside the critical region?";
+      else hint += "Your conclusion should follow from your decision. " +
+        (rejectH0 ? "You rejected H₀ — the data contradicts the null hypothesis."
+                  : "You did not reject H₀ — there is insufficient evidence to contradict it.");
+      setFeedback(6, hint, false);
+    }
+  }
+
+  // ─── Canvas drawing ────────────────────────────────────────────────────
+  function normalPDF(x, mu, sigma) {
+    return Math.exp(-0.5 * ((x - mu)/sigma)**2) / (sigma * Math.sqrt(2 * Math.PI));
+  }
+
+  function drawCurve(cvKnown) {
+    const canvas = document.getElementById("dist-canvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const mu = Q.mu0;
+    const sigma = Math.sqrt(Q.sigma2 / Q.n);
+
+    ctx.clearRect(0, 0, W, H);
+
+    const xMin = mu - 4*sigma;
+    const xMax = mu + 4*sigma;
+    const pdfMax = normalPDF(mu, mu, sigma);
+    const plotH = H - 80;
+    const plotTop = 20;
+    const steps = 400;
+    const axisY = plotTop + plotH + 6;
+
+    function toCanvasX(x) { return (x - xMin) / (xMax - xMin) * W; }
+    function toCanvasY(p)  { return plotTop + plotH - (p / pdfMax) * plotH; }
+
+    function shadeTail(start, end) {
+      ctx.beginPath();
+      ctx.moveTo(toCanvasX(start), axisY);
+      for (let i = 0; i <= steps; i++) {
+        const x = start + (end - start) * i / steps;
+        ctx.lineTo(toCanvasX(x), toCanvasY(normalPDF(x, mu, sigma)));
+      }
+      ctx.lineTo(toCanvasX(end), axisY);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(155, 35, 53, 0.18)";
+      ctx.fill();
+    }
+
+    if (Q.tail === "lower")       shadeTail(xMin, CVs.lo);
+    else if (Q.tail === "upper")  shadeTail(CVs.hi, xMax);
+    else { shadeTail(xMin, CVs.lo); shadeTail(CVs.hi, xMax); }
+
+    // Normal curve
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const x = xMin + (xMax - xMin) * i / steps;
+      i === 0 ? ctx.moveTo(toCanvasX(x), toCanvasY(normalPDF(x, mu, sigma)))
+              : ctx.lineTo(toCanvasX(x), toCanvasY(normalPDF(x, mu, sigma)));
+    }
+    ctx.strokeStyle = "#1a1a2e";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Axis line
+    ctx.beginPath();
+    ctx.moveTo(0, axisY);
+    ctx.lineTo(W, axisY);
+    ctx.strokeStyle = "#d4cfc4";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Black dotted line at mean
+    const muX = toCanvasX(mu);
+    ctx.beginPath();
+    ctx.moveTo(muX, plotTop);
+    ctx.lineTo(muX, axisY);
+    ctx.strokeStyle = "#1a1a2e";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Red dashed CV line(s)
+    function drawCVline(cvVal) {
+      const cx = toCanvasX(cvVal);
+      ctx.beginPath();
+      ctx.moveTo(cx, plotTop);
+      ctx.lineTo(cx, axisY);
+      ctx.strokeStyle = "#9b2335";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#9b2335";
+      ctx.font = "11px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(cvKnown ? to3sf(cvVal).toString() : "?", cx, axisY + 16);
+    }
+
+    if (Q.tail === "lower")       drawCVline(CVs.lo);
+    else if (Q.tail === "upper")  drawCVline(CVs.hi);
+    else { drawCVline(CVs.lo); drawCVline(CVs.hi); }
+
+    // μ label
+    ctx.fillStyle = "#1a1a2e";
+    ctx.font = "11px 'JetBrains Mono', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("μ=" + Q.mu0, muX, axisY + 16);
+
+    // x-bar dot and label — draw bar manually over italic x to avoid Unicode rendering issues
+    const xbarX = toCanvasX(Q.xbar);
+    ctx.beginPath();
+    ctx.arc(xbarX, axisY + 1, 4, 0, 2*Math.PI);
+    ctx.fillStyle = "#2d6a4f";
+    ctx.fill();
+    ctx.fillStyle = "#2d6a4f";
+    ctx.font = "italic 11px 'JetBrains Mono', monospace";
+    ctx.textAlign = "center";
+    // Measure the x character so we can position the bar precisely
+    const xLabel = "x=" + Q.xbar;
+    const xLabelWidth = ctx.measureText(xLabel).width;
+    const xCharWidth  = ctx.measureText("x").width;
+    // Draw the full label text
+    ctx.fillText(xLabel, xbarX, axisY + 30);
+    // Draw overline bar above the x character only
+    // The label is centred on xbarX, so the x starts at xbarX - xLabelWidth/2
+    const barX1 = xbarX - xLabelWidth / 2;
+    const barX2 = barX1 + xCharWidth;
+    const barY  = axisY + 30 - 11 * 0.85; // just above the cap height
+    ctx.beginPath();
+    ctx.moveTo(barX1, barY);
+    ctx.lineTo(barX2, barY);
+    ctx.strokeStyle = "#2d6a4f";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  // ─── Reset ─────────────────────────────────────────────────────────────
+  function resetAll() {
+    document.querySelectorAll("input.blank, select.dropdown").forEach(el => {
+      el.value = "";
+      el.classList.remove("correct", "incorrect");
+    });
+    for (let i = 1; i <= 6; i++) {
+      const fb = document.getElementById("fb-" + i);
+      fb.className = "feedback";
+      fb.textContent = "";
+      document.getElementById("status-" + i).textContent = "";
+      const sec = document.getElementById("sec-" + i);
+      sec.classList.remove("complete");
+      if (i > 1) sec.classList.add("locked");
+      sectionState[i] = i === 1 ? "active" : "locked";
+      sec.querySelectorAll("input, select, button").forEach(el => {
+        el.disabled = i > 1;
+        el.style.display = "";
+      });
+    }
+    // Re-render dynamic elements for current question
+    if (Q) {
+      buildConclusionRow(Q);
+      setupCVInputs(Q);
+      document.getElementById("xbar-display").innerHTML = xbarSVG() + " = " + Q.xbar;
+    }
+    document.getElementById("complete-banner").classList.remove("show");
+    const canvas = document.getElementById("dist-canvas");
+    canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  }
+</script>
+</body>
+</html>

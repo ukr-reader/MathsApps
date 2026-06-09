@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grid tiling problem</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --grid-line: #111827;
+      --blocked: #111111;
+      --selected: #fde68a;
+      --selected-border: #f59e0b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --success: #065f46;
+      --danger: #b91c1c;
+      --shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .app {
+      width: min(980px, 100%);
+      display: grid;
+      gap: 1rem;
+      align-content: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 1rem;
+    }
+
+    h1 {
+      margin: 0 0 0.75rem 0;
+      font-size: clamp(1.25rem, 2vw, 1.8rem);
+      font-weight: 700;
+      text-align: centre;
+      text-align: center;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 0.75rem;
+      align-items: end;
+    }
+
+    .control-group {
+      display: grid;
+      gap: 0.35rem;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .n-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    input[type="range"] {
+      width: min(320px, 70vw);
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .n-badge {
+      min-width: 2.5rem;
+      text-align: center;
+      padding: 0.25rem 0.5rem;
+      border-radius: 8px;
+      background: #e5e7eb;
+      color: #111827;
+      font-weight: 700;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 0.65rem 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 120ms ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .btn-secondary:hover { background: #d1d5db; }
+
+    .info-single {
+      margin-top: 0.75rem;
+      text-align: center;
+      line-height: 1.2;
+      color: var(--muted);
+      font-size: 0.95rem;
+      min-height: 1.2rem;
+    }
+
+    .status {
+      text-align: center;
+      min-height: 1.4rem;
+      margin-top: 0.55rem;
+      font-weight: 600;
+    }
+
+    .status.success { color: var(--success); }
+    .status.error { color: var(--danger); }
+
+    .board-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      overflow: hidden;
+      touch-action: manipulation;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      max-width: 100%;
+      height: auto;
+      image-rendering: crisp-edges;
+      cursor: default;
+    }
+
+    .small-note {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.3rem;
+    }
+
+    .modal-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      border-radius: 8px;
+    }
+
+    .modal {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      max-width: 320px;
+      width: calc(100% - 2rem);
+      box-sizing: border-box;
+      box-shadow: var(--shadow);
+    }
+
+    .modal p {
+      margin: 0 0 0.9rem 0;
+      font-size: 0.95rem;
+      color: #111827;
+      line-height: 1.45;
+    }
+
+    .modal-btns {
+      display: flex;
+      gap: 0.55rem;
+      justify-content: flex-end;
+    }
+
+    .modal button {
+      padding: 0.5rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #111827;
+    }
+
+    .modal .confirm {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+
+    @media (max-width: 760px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+      .control-buttons {
+        display: flex;
+        gap: 0.6rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="panel">
+      <h1>Grid tiling problem</h1>
+
+      <div class="controls">
+        <div class="control-group">
+          <label for="nSlider">Choose n (board is 2<sup id="nSup">3</sup> × 2<sup id="nSup2">3</sup>)</label>
+          <div class="n-row">
+            <input id="nSlider" type="range" min="1" max="5" step="1" value="3" />
+            <div class="n-badge" id="nBadge">n = 3</div>
+          </div>
+        </div>
+
+        <div class="control-buttons">
+          <button id="newPuzzleBtn" class="btn-primary">New puzzle</button>
+        </div>
+
+        <div class="control-buttons">
+          <button id="clearPuzzleBtn" class="btn-secondary">Clear puzzle</button>
+        </div>
+      </div>
+
+      <div id="infoLine" class="info-single"></div>
+      <div id="status" class="status"></div>
+      <div class="small-note">Tap/click 3 squares to form an L triomino. Tap/click a placed triomino to remove it.</div>
+    </div>
+
+    <div class="panel board-wrap" id="boardWrap">
+      <canvas id="boardCanvas" width="525" height="525" aria-label="Tiling board"></canvas>
+      <div id="modalSlot"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("boardCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const nSlider = document.getElementById("nSlider");
+      const nBadge = document.getElementById("nBadge");
+      const nSup = document.getElementById("nSup");
+      const nSup2 = document.getElementById("nSup2");
+      const newPuzzleBtn = document.getElementById("newPuzzleBtn");
+      const clearPuzzleBtn = document.getElementById("clearPuzzleBtn");
+      const infoLine = document.getElementById("infoLine");
+      const statusEl = document.getElementById("status");
+      const modalSlot = document.getElementById("modalSlot");
+
+      const SZ = 525;
+      canvas.width = SZ;
+      canvas.height = SZ;
+
+      const TRIOMINO_PALETTE = [
+        "#60a5fa","#f472b6","#34d399","#fb923c",
+        "#a78bfa","#22d3ee","#86efac","#fbbf24",
+        "#e879f9","#4ade80","#f97316","#38bdf8",
+        "#c084fc","#2dd4bf","#facc15","#f43f5e"
+      ];
+
+      let n = 3;
+      let side = 8;
+      let blockedCell = null;
+      let selection = [];
+      let triominoes = [];
+      let cellToTriId = new Map();
+      let nextTriId = 1;
+      let gameCompleted = false;
+
+      let confetti = [];
+      let confettiEnd = 0;
+      let confettiRaf = null;
+      let confettiRunning = false;
+
+      function key(r, c) { return `${r},${c}`; }
+      function sameCell(a, b) { return a && b && a.r === b.r && a.c === b.c; }
+
+      function isLShape(cells) {
+        if (cells.length !== 3) return false;
+        const rs = [...new Set(cells.map(p => p.r))];
+        const cs = [...new Set(cells.map(p => p.c))];
+        if (rs.length !== 2 || cs.length !== 2) return false;
+
+        const minR = Math.min(...rs), maxR = Math.max(...rs);
+        const minC = Math.min(...cs), maxC = Math.max(...cs);
+        if (maxR - minR !== 1 || maxC - minC !== 1) return false;
+
+        const corners = new Set([
+          key(minR, minC), key(minR, maxC),
+          key(maxR, minC), key(maxR, maxC)
+        ]);
+        return cells.every(p => corners.has(key(p.r, p.c)));
+      }
+
+      function canCommitTri(cells) {
+        if (!Array.isArray(cells) || cells.length !== 3) return false;
+
+        const uniq = new Map();
+        for (const c of cells) {
+          if (!c || !Number.isInteger(c.r) || !Number.isInteger(c.c)) return false;
+          if (c.r < 0 || c.c < 0 || c.r >= side || c.c >= side) return false;
+          const k = key(c.r, c.c);
+          if (uniq.has(k)) return false;
+          uniq.set(k, c);
+        }
+
+        const arr = [...uniq.values()];
+        for (const c of arr) {
+          if (sameCell(c, blockedCell)) return false;
+          if (cellToTriId.has(key(c.r, c.c))) return false;
+        }
+
+        return isLShape(arr);
+      }
+
+      function getTriById(id) {
+        return triominoes.find(t => t.id === id);
+      }
+
+      function chooseColor(cells) {
+        const sr = cells.reduce((a, c) => a + c.r, 0);
+        const sc = cells.reduce((a, c) => a + c.c, 0);
+        const hash = (sr * 31 + sc * 17 + nextTriId * 7) & 0xffff;
+        const base = hash % TRIOMINO_PALETTE.length;
+
+        const forbidden = new Set();
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const cell of cells) {
+          for (const [dr, dc] of dirs) {
+            const nid = cellToTriId.get(key(cell.r + dr, cell.c + dc));
+            if (nid != null) {
+              const t = getTriById(nid);
+              if (t) forbidden.add(t.color);
+            }
+          }
+        }
+
+        for (let i = 0; i < TRIOMINO_PALETTE.length; i++) {
+          const col = TRIOMINO_PALETTE[(base + i) % TRIOMINO_PALETTE.length];
+          if (!forbidden.has(col)) return col;
+        }
+        return TRIOMINO_PALETTE[base];
+      }
+
+      function addTri(cells) {
+        const tri = {
+          id: nextTriId++,
+          cells: cells.map(c => ({ ...c })),
+          color: chooseColor(cells)
+        };
+        triominoes.push(tri);
+        tri.cells.forEach(c => cellToTriId.set(key(c.r, c.c), tri.id));
+      }
+
+      function removeTri(cell) {
+        const id = cellToTriId.get(key(cell.r, cell.c));
+        if (id == null) return false;
+        const idx = triominoes.findIndex(t => t.id === id);
+        if (idx === -1) return false;
+        triominoes[idx].cells.forEach(c => cellToTriId.delete(key(c.r, c.c)));
+        triominoes.splice(idx, 1);
+        return true;
+      }
+
+      function getOuterEdges(tri) {
+        const set = new Set(tri.cells.map(c => key(c.r, c.c)));
+        const edges = [];
+        for (const cell of tri.cells) {
+          for (const [dr, dc] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+            if (!set.has(key(cell.r + dr, cell.c + dc))) edges.push({ ...cell, dr, dc });
+          }
+        }
+        return edges;
+      }
+
+      function drawTriOutline(tri, cs) {
+        ctx.strokeStyle = "rgba(0,0,0,0.2)";
+        ctx.lineWidth = 2;
+        for (const { r, c, dr, dc } of getOuterEdges(tri)) {
+          const x = c * cs, y = r * cs;
+          let x1, y1, x2, y2;
+          if (dr === 0 && dc === 1) { x1 = x + cs; y1 = y; x2 = x + cs; y2 = y + cs; }
+          else if (dr === 1 && dc === 0) { x1 = x; y1 = y + cs; x2 = x + cs; y2 = y + cs; }
+          else if (dr === 0 && dc === -1) { x1 = x; y1 = y; x2 = x; y2 = y + cs; }
+          else { x1 = x; y1 = y; x2 = x + cs; y2 = y; }
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+      }
+
+      function drawBoard() {
+        const cs = SZ / side;
+        ctx.clearRect(0, 0, SZ, SZ);
+
+        for (let r = 0; r < side; r++) {
+          for (let c = 0; c < side; c++) {
+            const x = c * cs, y = r * cs;
+
+            if (sameCell({ r, c }, blockedCell)) {
+              ctx.fillStyle = "#111111";
+              ctx.fillRect(x, y, cs, cs);
+            } else {
+              const id = cellToTriId.get(key(r, c));
+              if (id != null) {
+                const t = getTriById(id);
+                ctx.fillStyle = t ? t.color : "#ffffff";
+                ctx.fillRect(x, y, cs, cs);
+              } else {
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(x, y, cs, cs);
+              }
+            }
+          }
+        }
+
+        for (const tri of triominoes) drawTriOutline(tri, cs);
+
+        for (const s of selection) {
+          const x = s.c * cs, y = s.r * cs;
+          ctx.fillStyle = "#fde68a";
+          ctx.fillRect(x + 2, y + 2, cs - 4, cs - 4);
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 2, y + 2, cs - 4, cs - 4);
+        }
+
+        ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue("--grid-line").trim();
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= side; i++) {
+          const p = i * cs;
+          ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(SZ, p); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, SZ); ctx.stroke();
+        }
+      }
+
+      function updateInfo() {
+        const left = (side * side - 1) - triominoes.length * 3;
+        infoLine.innerHTML = `Board: 2<sup>${n}</sup> × 2<sup>${n}</sup> = ${side} × ${side} &nbsp;&nbsp;|&nbsp;&nbsp; Squares left: ${left}`;
+      }
+
+      function setStatus(msg = "", type = "") {
+        statusEl.textContent = msg;
+        statusEl.className = "status";
+        if (type === "ok") statusEl.classList.add("success");
+        if (type === "err") statusEl.classList.add("error");
+      }
+
+      function render() {
+        updateInfo();
+        drawBoard();
+      }
+
+      function checkWin() {
+        if (triominoes.length * 3 === side * side - 1) {
+          gameCompleted = true;
+          selection = [];
+          setStatus("Excellent. Puzzle completed!", "ok");
+          launchConfetti();
+        }
+      }
+
+      function getCellAt(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (clientX - rect.left) * (SZ / rect.width);
+        const y = (clientY - rect.top) * (SZ / rect.height);
+        const c = Math.floor(x / (SZ / side));
+        const r = Math.floor(y / (SZ / side));
+        if (r < 0 || c < 0 || r >= side || c >= side) return null;
+        return { r, c };
+      }
+
+      function handleClick(cell) {
+        if (!cell || gameCompleted || confettiRunning) return;
+
+        const k = key(cell.r, cell.c);
+
+        if (cellToTriId.has(k)) {
+          if (removeTri(cell)) { setStatus(""); render(); }
+          return;
+        }
+
+        if (sameCell(cell, blockedCell)) return;
+
+        const existing = selection.findIndex(s => sameCell(s, cell));
+        if (existing >= 0) {
+          selection.splice(existing, 1);
+          setStatus("");
+          render();
+          return;
+        }
+
+        if (selection.length >= 3) return;
+        selection.push(cell);
+
+        if (selection.length === 3) {
+          const candidate = selection.map(c => ({ r: c.r, c: c.c }));
+          if (canCommitTri(candidate)) {
+            addTri(candidate);
+            selection = [];
+            setStatus("");
+            checkWin();
+          } else {
+            setStatus("Those 3 squares do not form a valid L triomino. Deselect as needed.", "err");
+          }
+        } else {
+          setStatus("");
+        }
+
+        render();
+      }
+
+      let suppressNextClick = false;
+
+      canvas.addEventListener("touchstart", (e) => {
+        const t = e.changedTouches[0];
+        if (!t) return;
+        suppressNextClick = true;
+        handleClick(getCellAt(t.clientX, t.clientY));
+        e.preventDefault();
+      }, { passive: false });
+
+      canvas.addEventListener("click", (e) => {
+        if (suppressNextClick) { suppressNextClick = false; return; }
+        handleClick(getCellAt(e.clientX, e.clientY));
+      });
+
+      canvas.addEventListener("mousemove", (e) => {
+        if (gameCompleted || confettiRunning) {
+          canvas.style.cursor = "default";
+          return;
+        }
+        const cell = getCellAt(e.clientX, e.clientY);
+        if (!cell) { canvas.style.cursor = "default"; return; }
+        canvas.style.cursor = cellToTriId.has(key(cell.r, cell.c)) ? "not-allowed" : "pointer";
+      });
+
+      canvas.addEventListener("mouseleave", () => { canvas.style.cursor = "default"; });
+
+      function showModal(msg, confirmText, onConfirm) {
+        const bg = document.createElement("div");
+        bg.className = "modal-bg";
+        bg.innerHTML = `
+          <div class="modal">
+            <p>${msg}</p>
+            <div class="modal-btns">
+              <button id="mCancel">Cancel</button>
+              <button id="mConfirm" class="confirm">${confirmText}</button>
+            </div>
+          </div>
+        `;
+        modalSlot.innerHTML = "";
+        modalSlot.appendChild(bg);
+
+        bg.querySelector("#mCancel").onclick = () => { modalSlot.innerHTML = ""; };
+        bg.querySelector("#mConfirm").onclick = () => {
+          modalSlot.innerHTML = "";
+          onConfirm();
+        };
+      }
+
+      function doReset(newN) {
+        cancelConfetti();
+        n = newN;
+        side = Math.pow(2, n);
+        blockedCell = {
+          r: Math.floor(Math.random() * side),
+          c: Math.floor(Math.random() * side)
+        };
+        selection = [];
+        triominoes = [];
+        cellToTriId = new Map();
+        nextTriId = 1;
+        gameCompleted = false;
+        setStatus("");
+        nBadge.textContent = `n = ${n}`;
+        nSup.textContent = n;
+        nSup2.textContent = n;
+        render();
+      }
+
+      function doClear() {
+        cancelConfetti();
+        selection = [];
+        triominoes = [];
+        cellToTriId = new Map();
+        nextTriId = 1;
+        gameCompleted = false;
+        setStatus("");
+        render();
+      }
+
+      nSlider.addEventListener("input", () => {
+        const v = parseInt(nSlider.value, 10);
+        nBadge.textContent = `n = ${v}`;
+        nSup.textContent = v;
+        nSup2.textContent = v;
+      });
+
+      newPuzzleBtn.addEventListener("click", () => {
+        const newN = parseInt(nSlider.value, 10);
+        if ((selection.length > 0 || triominoes.length > 0) && !gameCompleted) {
+          showModal("Start a new puzzle? This will clear current progress.", "Start new", () => doReset(newN));
+        } else {
+          doReset(newN);
+        }
+      });
+
+      clearPuzzleBtn.addEventListener("click", () => {
+        if (triominoes.length === 0 && selection.length === 0) return;
+        showModal("Clear all placed triominoes and current selection?", "Clear", doClear);
+      });
+
+      function launchConfetti() {
+        cancelConfetti();
+        confettiRunning = true;
+        confettiEnd = performance.now() + 1400;
+        confetti = Array.from({ length: 150 }, () => ({
+          x: Math.random() * SZ,
+          y: -10 - Math.random() * SZ * 0.2,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2 + Math.random() * 4,
+          size: 4 + Math.random() * 6,
+          color: TRIOMINO_PALETTE[Math.floor(Math.random() * TRIOMINO_PALETTE.length)],
+          rot: Math.random() * Math.PI,
+          vr: (Math.random() - 0.5) * 0.2
+        }));
+
+        (function frame(now) {
+          drawBoard();
+          for (const p of confetti) {
+            p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+            ctx.restore();
+          }
+
+          if (now < confettiEnd) {
+            confettiRaf = requestAnimationFrame(frame);
+          } else {
+            confettiRaf = null;
+            confettiRunning = false;
+            drawBoard();
+          }
+        })(performance.now());
+      }
+
+      function cancelConfetti() {
+        if (confettiRaf) {
+          cancelAnimationFrame(confettiRaf);
+          confettiRaf = null;
+        }
+        confettiRunning = false;
+      }
+
+      doReset(n);
+    })();
+  </script>
+</body>
+</html>
